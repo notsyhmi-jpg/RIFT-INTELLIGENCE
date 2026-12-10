@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { deep, aliases, search } from "../src/data/intelligence.ts";
+import { deep, aliases, lanes, search } from "../src/data/intelligence.ts";
 import {
   choose,
   empty,
@@ -605,4 +605,57 @@ test("cache quota error retains valid new data in memory", async () => {
   );
   assert.equal(r.data.version, "17.1.1");
   assert.match(r.warning, /cache/);
+});
+test("autofill offers available roster picks for all five roles even without a pool", () => {
+  const p = fresh();
+  p.pool = [];
+  p.priorities = {};
+  for (const role of ["Top", "Jungle", "Mid", "ADC", "Support"] as const) {
+    p.role = role;
+    const first = advise(p, d.champions, "autofill")[0];
+    p.bans = [first.id];
+    p.picks[6] = "Vi";
+    const choices = advise(p, d.champions, "autofill");
+    assert.ok(choices.length >= 4);
+    assert.ok(choices.every(x => lanes[role].has(x.id) && x.id !== first.id && x.id !== "Vi"));
+    assert.deepEqual(advise(p, d.champions), []);
+    p.bans = [];
+    p.picks[6] = null;
+  }
+});
+
+test("autofill changes support priorities with enemy dive, ally setup and bot lane poke", () => {
+  const p = fresh();
+  p.role = "Support";
+  const candidate = (id: string) => advise(p, d.champions, "autofill").find(x => x.id === id)!;
+  const baseline = candidate("Braum").score;
+  p.picks[6] = "Vi";
+  p.picks[3] = "Jinx";
+  assert.ok(candidate("Braum").score > baseline);
+  assert.match(candidate("Braum").notes.join(" "), /peel Jinx bila Vi/);
+  assert.ok(candidate("Braum").score > candidate("Brand").score);
+  p.picks = empty();
+  p.picks[1] = "Amumu";
+  assert.ok(candidate("Brand").score > candidate("Braum").score);
+  assert.match(candidate("Brand").notes.join(" "), /Amumu/);
+  const preLane = candidate("Karma").score;
+  p.picks[8] = "Caitlyn";
+  assert.ok(candidate("Karma").score > preLane);
+  assert.match(candidate("Karma").notes.join(" "), /Caitlyn.*di lane/);
+});
+
+test("autofill credits cross-role experience, ignores the replaced pick and preserves the pool", () => {
+  const p = fresh();
+  p.role = "Support";
+  const sett = () => advise(p, d.champions, "autofill").find(x => x.id === "Sett")!;
+  const crossRole = sett().score;
+  assert.match(sett().mastery, /Top/);
+  p.picks[4] = "Malphite";
+  assert.equal(sett().score, crossRole);
+  assert.ok(!advise(p, d.champions, "autofill").some(x => x.id === "Malphite"));
+  assert.equal(p.pool.filter(x => x.role === "Support").length, 0);
+  p.pool.push({ id: "Sett", role: "Support", mastery: "Main Champion" });
+  assert.ok(sett().score > crossRole);
+  p.pool = [];
+  assert.ok(sett().score < crossRole);
 });

@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { analyze, advise, labels, matchup, weights } from "../core/draft.ts";
-import type { Category } from "../core/draft.ts";
+import type { Category, PickScope } from "../core/draft.ts";
 import { damage, deep, lanes } from "../data/intelligence.ts";
 import { roles } from "../data/types.ts";
 import type { PanelProps } from "./BuildPanel.tsx";
@@ -31,7 +31,8 @@ export function Analysis({
     p.picks[roles.indexOf(p.role) + 5],
     d.champions,
   );
-  const suggestions = advise(p, d.champions);
+  const [scope, setScope] = useState<PickScope>("autofill");
+  const suggestions = tab === "Cadangan pick" ? advise(p, d.champions, scope) : [];
   return (
     <aside className="analysisCol">
       <section className="panel">
@@ -45,14 +46,47 @@ export function Analysis({
           </span>
         </div>
         <div className="tabs">
-          {["Ringkasan", "Matchup", "Build & rune"].map((t) => (
+          {["Ringkasan", "Cadangan pick", "Matchup", "Build & rune"].map((t) => (
             <button key={t} aria-pressed={t === tab} onClick={() => onTab(t)}>
               {t}
             </button>
           ))}
         </div>
         <div className="body">
-          {tab === "Build & rune" ? (
+          {tab === "Cadangan pick" ? (
+            <>
+              <div className="between">
+                <h3>Cadangan untuk {p.role}</h3>
+                <button className="link" onClick={openPool}>Edit pool</button>
+              </div>
+              <div className="filters" role="group" aria-label="Sumber cadangan">
+                <button aria-pressed={scope === "autofill"} onClick={() => setScope("autofill")}>Autofill · semua calon {p.role}</button>
+                <button aria-pressed={scope === "pool"} onClick={() => setScope("pool")}>Pool aku</button>
+              </div>
+              <p>{friends.length || a.enemy.ids.length
+                ? `Berdasarkan ${friends.length} pick kawan dan ${a.enemy.ids.length} pick musuh. Cadangan berubah bila draft berubah.`
+                : "Belum ada pick lain. Pilihan awal ikut role dan pengalaman kau. Isi pick kawan atau musuh untuk tengok padanan draft."}</p>
+              {suggestions.slice(0, 4).map(s => (
+                <div className="suggestion" key={s.id}>
+                  <div className="row">
+                    <SpriteIcon image={d.champions[s.id].image} version={d.version} localVersion={local} size={36} />
+                    <div><b>{d.champions[s.id].name}</b><small>{s.mastery}</small></div>
+                    <button className="pickBtn" aria-label={`${mine ? "Ganti dengan" : "Pick"} ${d.champions[s.id].name} untuk ${p.role}`}
+                      onClick={() => onPick(s.id)}>{mine ? "Ganti" : "Pick"}</button>
+                  </div>
+                  <p>{s.notes.join(" ")}</p>
+                </div>
+              ))}
+              {!suggestions.length && <p>{scope === "pool"
+                ? "Tiada pick tersedia dalam pool role ni. Pilih Autofill untuk tengok calon lain."
+                : "Semua calon role ni dah dipilih atau diban."}</p>}
+              <details>
+                <summary>Macam mana pick dinilai?</summary>
+                <p>App tengok ancaman lawan termasuk matchup role kau, apa yang team perlukan, mastery dan playstyle yang kau simpan. Untuk bot lane, kedua-dua pick lawan diambil kira. Pengalaman dari role lain diberi kurang berat. Pick yang dah diambil atau diban terus ditapis.</p>
+                <p>Cadangan ikut ciri kit yang dah disemak. Draft separa guna pick yang dah nampak. Tiada data win rate dalam penilaian ni.</p>
+              </details>
+            </>
+          ) : tab === "Build & rune" ? (
             <BuildPanel {...props} key={mine} />
           ) : tab === "Matchup" ? (
             <div className="stack">
@@ -214,51 +248,6 @@ export function Analysis({
               )}
             </>
           )}
-        </div>
-      </section>
-      <section className="panel">
-        <div className="panelTitle">
-          <div>
-            <Icon name="bolt" />
-            <h2>Pick advisor</h2>
-          </div>
-          <button className="link" onClick={openPool}>
-            Edit pool
-          </button>
-        </div>
-        <div className="body">
-          <small>Daripada pool kau · {p.role}</small>
-          {suggestions.slice(0, 4).map((s) => (
-            <div className="suggestion" key={s.id}>
-              <div className="row">
-                <SpriteIcon
-                  image={d.champions[s.id].image}
-                  version={d.version}
-                  localVersion={local}
-                  size={36}
-                />
-                <div>
-                  <b>{d.champions[s.id].name}</b>
-                  <small>{s.mastery}</small>
-                </div>
-                <button className="pickBtn" onClick={() => onPick(s.id)}>
-                  {mine ? "Ganti" : "Pick"}
-                </button>
-              </div>
-              <p>{s.notes.filter((n) => !n.startsWith("Mastery")).join(" ")}</p>
-            </div>
-          ))}
-          {!suggestions.length && (
-            <p>Tiada lagi pick yang tersedia dalam pool role ni.</p>
-          )}
-          <details>
-            <summary>Macam mana pick dinilai?</summary>
-            <p>
-              Counter 30, synergy 25, mastery 25, meta 10 dan playstyle 10.
-              Faktor tanpa data dikeluarkan dan baki weight dinormalkan. Belum
-              ada sampel meta yang disahkan.
-            </p>
-          </details>
         </div>
       </section>
     </aside>

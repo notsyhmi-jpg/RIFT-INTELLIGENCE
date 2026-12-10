@@ -52,3 +52,6 @@ Semakan cadangan draft pada 9 Disember 2026 menggunakan snapshot 16.23.1. Alasan
 - Role, damage profile, cohorts, archetype, nota matchup, purchase order dan weights ialah kurasi projek. Tiada statistik win rate, pick rate atau counter win rate disertakan.
 - Semakan polisi meliputi notis undang-undang, pendaftaran dan audit, integriti game dan pilihan pemain. [Polisi umum](https://developer.riotgames.com/policies/general) · [Polisi LoL](https://developer.riotgames.com/docs/lol)
 
+## Cadangan champion untuk autofill
+
+Disemak pada 10 Disember 2026. Calon ikut senarai `lanes` dan kewujudan champion dalam snapshot Data Dragon yang dipilih. Penilaian guna ciri kit kurasi `cohorts` dalam `src/data/intelligence.ts` (rujukan kit 16.23.1), pick manual dan mastery yang pemain isi. `autofillStarters` menyimpan satu pelan permulaan bagi setiap role sebagai pemutus seri. Skor dalaman menyusun calon ikut padanan yang dikesan. Data win rate, kadar pick mengikut rank dan tahap kesukaran mekanikal tidak digunakan.

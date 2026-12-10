@@ -1,4 +1,4 @@
-import { damage, deep, has } from "../data/intelligence.ts";
+import { autofillStarters, damage, deep, has, lanes } from "../data/intelligence.ts";
 import type { Trait } from "../data/intelligence.ts";
 import { mastery, roles } from "../data/types.ts";
 import type { Profile, Champion, Priority } from "../data/types.ts";
@@ -260,94 +260,102 @@ export const pickWeights = {
   meta: 10,
   style: 10,
 };
-export function advise(p: Profile, champs: Record<string, Champion>) {
-  const mine = roles.indexOf(p.role),
-    friends = p.picks
-      .slice(0, 5)
-      .filter((x, i): x is string => !!x && i !== mine),
-    foes = p.picks.slice(5).filter((x): x is string => !!x);
-  const lane = p.picks[mine + 5];
-  return p.pool
-    .filter(
-      (x) =>
-        x.role === p.role &&
-        champs[x.id] &&
-        !p.bans.includes(x.id) &&
-        !p.picks.includes(x.id),
-    )
-    .map((entry) => {
-      const id = entry.id,
-        notes: string[] = [];
-      let counter = 45,
-        synergy = 40;
-      if (count(foes, "front") >= 2) {
-        if (has(id, "tankkill") || has(id, "dps")) {
-          counter += 30;
-          notes.push("DPS berulang boleh tekan frontline tebal.");
-        } else if (id === "Jhin") {
-          counter -= 20;
-          notes.push("Reload bagi tank lawan ruang untuk maju.");
-        }
+export type PickScope = "pool" | "autofill";
+
+export function advise(p: Profile, champs: Record<string, Champion>, scope: PickScope = "pool") {
+  const mine = roles.indexOf(p.role);
+  const known = (id: string | null): id is string => !!id && !!champs[id];
+  const allies = p.picks.slice(0, 5).filter((id, i): id is string => i !== mine && known(id));
+  const foes = p.picks.slice(5).filter(known);
+  const opponents = (p.role === "ADC" || p.role === "Support"
+    ? p.picks.slice(8, 10) : [p.picks[mine + 5]]).filter(known);
+  const rolePool = p.pool.filter(entry => entry.role === p.role);
+  const candidates = scope === "pool" ? rolePool.map(entry => entry.id) : [...lanes[p.role]];
+  const taken = new Set([...p.picks, ...p.bans]);
+  const named = (ids: string[]) => ids.slice(0, 2).map(id => champs[id].name).join(" dan ");
+  const tagged = (ids: string[], trait: Trait) => ids.filter(id => has(id, trait));
+  const divers = tagged(foes, "dive"), tanks = tagged(foes, "front"), poke = tagged(foes, "poke");
+  const setup = tagged(allies, "aoeCC"), followUp = tagged(allies, "aoe");
+  const carries = tagged(allies, "dps");
+  const laneBurst = tagged(opponents, "burst"), lanePoke = tagged(opponents, "poke");
+  const location = p.role === "Jungle" ? "bila bertembung di jungle" : "di lane";
+
+  const starter = autofillStarters[p.role];
+  return candidates.filter(id => champs[id] && !taken.has(id)).map(id => {
+    const notes: string[] = [];
+    let counter = 0, synergy = 0;
+    if (divers.length) {
+      if (has(id, "peel")) {
+        counter += 0.7;
+        notes.push(`Boleh peel ${carries.length ? named(carries) : "backline kau"} bila ${named(divers)} masuk.`);
+      } else if (has(id, "safe")) {
+        counter += 0.5;
+        notes.push(`Ada cara untuk selamatkan diri bila ${named(divers)} dive.`);
       }
-      if (count(foes, "dive")) {
-        if (has(id, "safe") || has(id, "peel")) {
-          counter += 35;
-          notes.push("Ada alat untuk selamat bila kena dive.");
-        } else {
-          counter -= 12;
-          notes.push("Perlu cover kawan bila diver masuk.");
-        }
+    }
+    if (tanks.length >= 2) {
+      if (has(id, "tankkill") || has(id, "dps")) {
+        counter += has(id, "tankkill") ? 0.8 : 0.45;
+        notes.push(`Boleh terus tekan frontline ${named(tanks)} dalam fight panjang.`);
+      } else if (id === "Jhin") {
+        counter -= 0.4;
+        notes.push(`Masa reload bagi ${named(tanks)} ruang untuk mara.`);
       }
-      if (lane && has(lane, "burst") && !has(id, "safe")) {
-        counter -= 10;
-        notes.push("Burst di lane buat trade panjang lebih berisiko.");
-      }
-      if (friends.length && !friends.some((x) => damage(x) === damage(id))) {
-        synergy += 20;
-        notes.push("Tambah jenis damage yang team belum ada.");
-      }
-      if (has(id, "aoe") && count(friends, "aoeCC")) {
-        synergy += 35;
-        notes.push("CC kawasan kawan boleh tahan musuh untuk AoE kau.");
-      }
-      if (has(id, "front") && !count(friends, "front")) {
-        synergy += 15;
-        notes.push("Boleh isi ruang frontline.");
-      }
-      const fav = p.priorities[id] ?? [],
-        fits: Record<Priority, boolean> = {
-          Damage: has(id, "burst") || has(id, "dps"),
-          "Movement Speed": has(id, "roam") || has(id, "safe") || id === "Jhin",
-          Health: has(id, "front") || id === "TwistedFate",
-          "Armor & Magic Resistance": has(id, "front"),
-          "Ability Haste": has(id, "catch") || has(id, "wave"),
-          "Attack Speed": has(id, "dps"),
-          Sustain: has(id, "healing"),
-          Penetration: has(id, "burst") || has(id, "dps"),
-        };
-      const w = pickWeights;
-      const den =
-        w.mastery +
-        (foes.length ? w.counter : 0) +
-        (friends.length ? w.ally : 0) +
-        (fav.length ? w.style : 0);
-      const score =
-        (w.mastery * [25, 70, 100][mastery.indexOf(entry.mastery)] +
-          (foes.length ? w.counter * counter : 0) +
-          (friends.length ? w.ally * synergy : 0) +
-          (fav.length
-            ? (w.style * 100 * fav.filter((s) => fits[s]).length) / fav.length
-            : 0)) /
-        den;
-      return {
-        ...entry,
-        score,
-        notes: [
-          ...notes,
-          "Mastery kau: " + entry.mastery + ".",
-          deep[id]?.limit ?? "Semak lane sebelum lock pick.",
-        ],
-      };
-    })
-    .sort((a, b) => b.score - a.score);
+    }
+    if (poke.length && has(id, "engage")) {
+      counter += 0.4;
+      notes.push(`Boleh paksa fight sebelum ${named(poke)} sempat poke berulang kali.`);
+    }
+    if (laneBurst.length && (has(id, "safe") || has(id, "front"))) {
+      counter += 0.3;
+      notes.push(`Ada alat untuk hadap burst ${named(laneBurst)} ${location}.`);
+    } else if (lanePoke.length && (has(id, "healing") || has(id, "poke"))) {
+      counter += 0.3;
+      notes.push(has(id, "poke") ? `Boleh balas poke ${named(lanePoke)} dari jauh ${location}.`
+        : `Pemulihan HP bantu hadap poke ${named(lanePoke)} ${location}.`);
+    }
+    if (allies.length && has(id, "front") && !count(allies, "front")) {
+      synergy += 0.6;
+      notes.push(`Boleh berdiri di depan ${named(allies)}. Pick team setakat ni belum ada frontline.`);
+    }
+    if (setup.length && has(id, "aoe")) {
+      synergy += 0.65;
+      notes.push(`CC kawasan ${named(setup)} boleh tahan musuh dalam AoE kau.`);
+    } else if (followUp.length && has(id, "aoeCC")) {
+      synergy += 0.65;
+      notes.push(`CC kawasan kau boleh sediakan sasaran untuk AoE ${named(followUp)}.`);
+    }
+    const damageType = damage(id);
+    if (allies.length >= 2 && (damageType === "Magic" || damageType === "Physical") &&
+        (has(id, "dps") || has(id, "burst") || has(id, "poke")) &&
+        allies.every(ally => damage(ally) === (damageType === "Magic" ? "Physical" : "Magic"))) {
+      synergy += 0.45;
+      notes.push(`Damage ${damageType.toLowerCase()} kau pelbagaikan damage team bersama ${named(allies)}.`);
+    }
+    const familiar = rolePool.find(entry => entry.id === id);
+    const other = familiar ? undefined : p.pool.filter(entry => entry.id === id)
+      .sort((a, b) => mastery.indexOf(b.mastery) - mastery.indexOf(a.mastery))[0];
+    const experience = familiar ?? other;
+    const comfort = experience ? mastery.indexOf(experience.mastery) / 2 * (familiar ? 1 : 0.5) : 0;
+    const preferences = p.priorities[id] ?? [];
+    const fits: Record<Priority, boolean> = {
+      Damage: has(id, "burst") || has(id, "dps"),
+      "Movement Speed": has(id, "roam") || has(id, "safe") || id === "Jhin",
+      Health: has(id, "front") || id === "TwistedFate",
+      "Armor & Magic Resistance": has(id, "front"),
+      "Ability Haste": has(id, "catch") || has(id, "wave"),
+      "Attack Speed": has(id, "dps"),
+      Sustain: has(id, "healing"),
+      Penetration: has(id, "burst") || has(id, "dps"),
+    };
+    const matched = preferences.filter(pref => fits[pref]);
+    const style = preferences.length ? matched.length / preferences.length : 0;
+    if (matched.length) notes.push("Sesuai dengan playstyle kau · " + matched.join(", ") + ".");
+    if (scope === "autofill" && id === starter.id) notes.push(starter.plan);
+    if (!notes.length) notes.push("Pilihan untuk role " + p.role + ". Belum ada interaksi khusus yang dikesan untuk pick ni.");
+    const score = pickWeights.counter * Math.min(1, counter) + pickWeights.ally * Math.min(1, synergy)
+      + pickWeights.mastery * comfort + pickWeights.style * style;
+    return { id, score, notes, mastery: experience ? experience.mastery + " · " + experience.role : "Luar pool kau" };
+  }).sort((a, b) => b.score - a.score || (scope === "autofill" ? Number(b.id === starter.id) - Number(a.id === starter.id) : 0)
+    || champs[a.id].name.localeCompare(champs[b.id].name));
 }

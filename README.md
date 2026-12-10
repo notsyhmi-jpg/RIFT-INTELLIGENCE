@@ -10,7 +10,7 @@ The app is built for Malaysian players first. The interface, matchup notes and b
 | --- | --- |
 | Draft board | Draft both sides of a 5v5 with any of the 173 champions in the bundled roster. Search by name or alias, add bans, replace picks and swap positions. You can start analysing a draft with open slots. |
 | Team analysis | Compare damage profiles, engage, peel and other strengths across 12 categories. See which threats to play around and how each team can approach a fight. |
-| Personal champion pool | Set your role and mastery for each pick. The pick advisor weighs your available champions against the lane opponent and the allies already on the board. |
+| Personal champion pool | Set your role and mastery for each pick. Choose **Cadangkan pick** for up to four suggestions for your selected role. Autofill searches the full role roster, even with an empty pool. Each suggestion explains how it fits the allies and opponents already picked. Switch to **Pool aku** to stick to your own champions. |
 | Builds and runes | Get a purchase order, boots, rune page, stat shards and summoner spells as soon as you select a supported champion. See why a choice fits, when to switch and how the advice changes with the draft. You can optionally select up to three playstyle preferences per champion. |
 | Item comparison | Compare two purchases at the same level against the same target. Change an assumption such as target magic resistance and see how it affects the abilities modelled for your champion. |
 

@@ -234,6 +234,10 @@ function App({
                         <option key={r}>{r}</option>
                       ))}
                     </select>
+                    <button className="link" onClick={() => {
+                      setTab("Cadangan pick");
+                      document.querySelector(".analysisCol")?.scrollIntoView({ block: "start" });
+                    }}>Cadangkan pick</button>
                     <button
                       className="myPick"
                       onClick={() => {

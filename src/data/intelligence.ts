@@ -19,6 +19,14 @@ export const lanes: Record<Role, Set<string>> = {
     "Alistar Ashe Bard Blitzcrank Brand Braum Fiddlesticks Galio Heimerdinger Hwei Ivern Janna Karma Leona Lulu Lux Maokai Mel Milio Morgana Nami Nautilus Neeko Pantheon Poppy Pyke Rakan Rell Renata Senna Seraphine Sett Shaco Sona Soraka Swain TahmKench Taric Thresh Velkoz Xerath Yuumi Zilean Zyra",
   ),
 };
+// Role-appropriate first picks when no draft or personal signal separates candidates.
+export const autofillStarters: Record<Role, { id: string; plan: string }> = {
+  Top: { id: "Garen", plan: "Guna Q untuk rapat, E untuk trade dan passive untuk pulih antara trade." },
+  Jungle: { id: "Amumu", plan: "Cari sudut Q bila laner kau boleh ikut. Simpan R untuk kunci beberapa musuh sekali." },
+  Mid: { id: "Annie", plan: "Sediakan stun passive sebelum trade atau sebelum jungle kau sampai untuk gank." },
+  ADC: { id: "MissFortune", plan: "Cari sudut Q melalui minion. Dalam teamfight, tunggu CC kawan sebelum buka Bullet Time." },
+  Support: { id: "Leona", plan: "Tunggu ADC kau cukup dekat untuk ikut sebelum masuk dengan E dan sambung stun Q." },
+};
 export const cohorts = {
   front: group(
     "Aatrox Alistar Amumu Braum Chogath Darius DrMundo Galio Garen Gnar Illaoi JarvanIV KSante Leona Malphite Maokai Mordekaiser Nautilus Nunu Ornn Poppy Rammus Rell Sejuani Sett Shen Sion Skarner TahmKench Taric Trundle Udyr Volibear Warwick Zac",
