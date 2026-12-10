@@ -6,7 +6,7 @@ import { lanes, damage } from "../src/data/intelligence.ts";
 import { runeEffect } from "../src/core/runeEffects.ts";
 import { runePlan } from "../src/core/runes.ts";
 import { build } from "../src/core/build.ts";
-import { basic } from "../src/core/basic.ts";
+import { basic, basicDuty } from "../src/core/basic.ts";
 import { calculate } from "../src/core/scaling.ts";
 import { defaults } from "../src/core/math.ts";
 import { valid } from "../src/data/loader.ts";
@@ -132,4 +132,27 @@ test("single-target four-second auto window excludes right endpoint and movement
   })!;
   assert.equal(a["Auto kena dalam 4s"], 3);
   assert.equal(a["Auto sahaja · purata DPS 4s · raw"], (3 * 55) / 4);
+});
+test("support duty switches between shielding the group and protecting one carry", () => {
+  const duty = (enemies: string[], version = d.version) =>
+    basicDuty({ ...d, version }, "Leona", "Support", ["Jinx"], enemies);
+  assert.equal(duty(["Malphite"]).item, "3190");
+  assert.match(duty(["Malphite"]).why, /Malphite/);
+  assert.equal(duty(["Vi"]).item, "3109");
+  assert.match(duty(["Vi"]).why, /Jinx/);
+  assert.equal(duty(["Vi"], "16.24.1").item, undefined);
+  assert.equal(basicDuty(d, "Leona", "Top", ["Jinx"], ["Vi"]).item, undefined);
+  assert.equal(basicDuty(d, "Leona", "Support", [], []).duty, "Tugas belum jelas");
+});
+
+test("the same Viktor lane changes purchase priority when his team needs sustained damage", () => {
+  const enemies = ["DrMundo", "Nidalee", "Ahri", "Caitlyn", "Soraka"];
+  const plan = (adc: string) => build(d, "Viktor", [], enemies, "Ahri", ["Garen", "Elise", adc, "Nami"], "Mid")!;
+  const primary = plan("Jhin");
+  const follow = plan("Jinx");
+  assert.match(primary.fight!.why, /DPS berulang.*Dr\. Mundo/);
+  assert.ok(primary.fight!.ids.includes(primary.slots[0].choice.id));
+  assert.notEqual(primary.slots[0].choice.id, follow.slots[0].choice.id);
+  assert.notEqual(primary.fight!.duty, follow.fight!.duty);
+  assert.equal(build(d, "Viktor", [], [], null, [], "Mid")!.fight, undefined);
 });

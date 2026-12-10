@@ -6,7 +6,7 @@ import type { Dataset, Item, Priority, Role } from "../data/types.ts";
 import { count } from "./draft.ts";
 import { itemStats, componentValue, tyrannyAD } from "./math.ts";
 import { itemRules, supportFor } from "./composition.ts";
-import type { DuoLane } from "./poolPlan.ts";
+import { poolPlan, type DuoLane } from "./poolPlan.ts";
 export const available = (i: Item | undefined, id: string) =>
   !!(
     i?.maps["11"] &&
@@ -65,7 +65,10 @@ export function build(
   duo?: DuoLane,
 ) {
   if (!plans[id] || d.version !== VERIFIED) return null;
-  const rules = itemRules(id, foes, lane, friends, d.champions, duo);
+  const opponents = [lane, duo?.enemy].filter((x): x is string => !!x);
+  const tactics = poolPlan(id, d.champions, opponents, friends, foes, duo?.ally);
+  const fight = tactics.find(tactic => tactic.phase === "Teamfight");
+  const rules = itemRules(id, foes, lane, friends, d.champions, duo, tactics);
   const slots: { choice: Choice; alternatives: Choice[]; fit: Priority[]; reasons: string[] }[] =
       [],
     used: string[] = [];
@@ -169,6 +172,7 @@ export function build(
   }
   return {
     slots: visibleSlots,
+    fight,
     settComparison,
     start: available(d.items[start], id) ? start : null,
   };

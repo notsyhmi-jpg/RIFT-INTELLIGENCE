@@ -55,3 +55,9 @@ Semakan cadangan draft pada 9 Disember 2026 menggunakan snapshot 16.23.1. Alasan
 ## Cadangan champion untuk autofill
 
 Disemak pada 10 Disember 2026. Calon ikut senarai `lanes` dan kewujudan champion dalam snapshot Data Dragon yang dipilih. Penilaian guna ciri kit kurasi `cohorts` dalam `src/data/intelligence.ts` (rujukan kit 16.23.1), pick manual dan mastery yang pemain isi. `autofillStarters` menyimpan satu pelan permulaan bagi setiap role sebagai pemutus seri. Skor dalaman menyusun calon ikut padanan yang dikesan. Data win rate, kadar pick mengikut rank dan tahap kesukaran mekanikal tidak digunakan.
+
+## Tugas teamfight dan item situasi
+
+Semakan 10 Disember 2026 menggunakan ciri kit dalam `cohorts`, calon belian sedia ada dan tooltip `items` snapshot Data Dragon 16.23.1. Untuk pelan terperinci, keputusan teamfight menyumbang kepada ranking item bersama matchup lane, playstyle dan peraturan shop. Kekurangan DPS kawan hanya digunakan selepas empat pick kawan diketahui. Label DPS ialah anggaran berasaskan kit.
+
+Bagi profil asas yang disemak, item situasi support menggunakan key 3190 atau 3109, ADC physical crit menggunakan 3036 dan mid poke menggunakan 6653. Cadangan terhad kepada role, keadaan draft, kebolehbeli di Summoner’s Rift dan patch yang disahkan.

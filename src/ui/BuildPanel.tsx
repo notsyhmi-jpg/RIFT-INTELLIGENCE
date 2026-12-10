@@ -6,7 +6,7 @@ import { build } from "../core/build.ts";
 import { runePlan } from "../core/runes.ts";
 import { runeEffect } from "../core/runeEffects.ts";
 import { matchup } from "../core/draft.ts";
-import { basic } from "../core/basic.ts";
+import { basic, basicDuty } from "../core/basic.ts";
 import { calculate } from "../core/scaling.ts";
 import { defaults, gain, componentValue, itemStats } from "../core/math.ts";
 import type { Conditions } from "../core/math.ts";
@@ -325,6 +325,10 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
     slot?.alternatives.find((x) => x.id === altId) ??
     (b?.settComparison?.slot === idx ? b.settComparison.other : slot?.alternatives[0]);
   const scout = basic(d, id, p.role, foes);
+  const fight = b?.fight ?? basicDuty(d, id, p.role, friends, foes);
+  const fightItems = b?.fight?.ids ?? [];
+  const fightSlot = fightItems.map(key => b?.slots.find(s => s.choice.id === key)).find(Boolean);
+  const fightAlternative = fightSlot?.alternatives.find(a => !fightItems.includes(a.id));
   const icon = (item: string, size = 32) => (
     <SpriteIcon
       image={d.items[item].image}
@@ -356,6 +360,18 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
           : "Ikut kit champion dulu. Cadangan dikemas kini bila kau tambah pick."}
           {prefs.length > 0 && " Playstyle aktif · " + prefs.join(", ")}</small>
       </div>}
+      <section className="inset" aria-label="Tugas teamfight">
+        <small>Tugas teamfight{friends.length + foes.length < 9 ? " · draft separa" : ""}</small>
+        <h4>{fight.duty}</h4>
+        <p>{fight.why}</p>
+        {fightSlot && <p><b>{d.items[fightSlot.choice.id].name}</b> · {fightSlot.choice.why}</p>}
+        {"item" in fight && fight.item && <p>Item situasi · <b>{d.items[fight.item].name}</b></p>}
+        {fightAlternative && <details>
+          <summary>Banding dengan {d.items[fightAlternative.id].name}</summary>
+          <p>{fightAlternative.why}</p>
+        </details>}
+        {fight.pivot && <p><b>Bila patut ubah?</b> {fight.pivot}</p>}
+      </section>
       {r && (
         <>
           <div className="inset">
@@ -379,7 +395,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
               </div>
             </div>
             <p>{r.why}</p>
-            {r.tactics.map(t => (
+            {r.tactics.filter(t => t.phase !== "Teamfight" || !t.chosen).map(t => (
               <p key={t.phase}><b>{t.phase}{!t.chosen && t.rune ? " cenderung ke " + t.rune : ""}</b> · {t.why}</p>
             ))}
             <p><b>{r.second.map(x => x.name).join(" + ")}</b></p>

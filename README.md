@@ -16,6 +16,8 @@ The app is built for Malaysian players first. The interface, matchup notes and b
 
 **Coverage depends on the dataset.** Detailed build and rune advice is available on **16.23.1** for **Twisted Fate, Sett, Viktor, Jhin, Miss Fortune and Xayah**. The bundled **16.24.1** snapshot adds newer roster and static data. Both snapshots work offline after setup. Draft scores reflect curated matchup judgments and should be read as guidance rather than win probabilities.
 
+In **Build & rune**, open **Tugas teamfight** to see your job in the draft, which purchase supports it and when to change your approach. For example, Leona support can shield her team against an area engage or protect one carry against a focused dive. Selected basic profiles also offer a situational item on the reviewed dataset.
+
 ## Run it locally
 
 You need [Node.js 22.18 or later](https://nodejs.org/en/download) with npm and an internet connection for the first dependency install. No Riot account or API key is required.

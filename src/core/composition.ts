@@ -11,7 +11,8 @@ export const pickNames = (ids: string[], roster: Record<string, Champion>) =>
   ids.slice(0, 2).map(id => roster[id]?.name ?? id).join(" dan ");
 
 type ItemRule = { ids: string[]; weight: number; why: string };
-export function itemRules(champ: string, foes: string[], lane: string | null, friends: string[], roster: Record<string, Champion>, duo?: DuoLane) {
+export function itemRules(champ: string, foes: string[], lane: string | null, friends: string[], roster: Record<string, Champion>, duo?: DuoLane,
+  tactics = poolPlan(champ, roster, [lane, duo?.enemy].filter((x): x is string => !!x), friends, foes, duo?.ally)) {
   const rules: ItemRule[] = [];
   const add = (ids: string[], weight: number, why: string) => rules.push({ ids, weight, why });
   const names = (ids: string[]) => pickNames(ids, roster);
@@ -102,8 +103,7 @@ export function itemRules(champ: string, foes: string[], lane: string | null, fr
     add(["6676"], 3, `CC kawasan ${names(setup)} boleh tahan sasaran dalam Bullet Time. Lethality bantu lawan sasaran berarmor rendah.`);
   if (champ !== "Sett" && cover.length && frontline.length)
     add(["6675", "3006", "3100"], 4, `${names(cover)} boleh lindung kau semasa kau selit auto pada ${names(frontline)}.`);
-  const opponents = [lane, duo?.enemy].filter((x): x is string => !!x);
-  for (const tactic of poolPlan(champ, roster, opponents, friends, foes, duo?.ally))
+  for (const tactic of tactics)
     add(tactic.ids, tactic.weight, tactic.phase + " · " + tactic.why);
   return rules;
 }
