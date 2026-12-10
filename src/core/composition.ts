@@ -54,6 +54,13 @@ export function itemRules(champ: string, foes: string[], lane: string | null, fr
     const incoming = foes.filter(id => has(id, "dive") || has(id, "engage"));
     const carries = friends.filter(id => roster[id]?.tags.includes("Marksman") ||
       (has(id, "dps") && roster[id]?.stats.attackrange >= 300));
+    const soloFront = friends.length === 4 && friends.every(id => roster[id] && !has(id, "front"));
+    if (soloFront && (incoming.length || poke.length)) {
+      const pressure = incoming.length
+        ? `masa ${names(incoming)} masuk`
+        : `bila team kena poke ${names(poke)}`;
+      add(["6631"], 14, `Sett satu-satunya frontline ikut pick team kau. HP Stridebreaker besarkan had Grit dan slow kawasan bantu kau jaga ruang ${pressure}. BotRK lebih sesuai kalau kau boleh auto target yang kumpul HP berulang kali di side lane.`);
+    }
     if (hpTargets.length)
       add(["3153"], hpTargets.length >= 2 ? 16 : 8,
         `Kalau ${names(hpTargets)} kumpul HP, auto dan dua pukulan Q boleh guna on-hit ikut HP semasa. Armor mereka masih kurangkan damage tu.`);

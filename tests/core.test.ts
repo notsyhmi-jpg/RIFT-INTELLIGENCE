@@ -659,3 +659,16 @@ test("autofill credits cross-role experience, ignores the replaced pick and pres
   p.pool = [];
   assert.ok(sett().score < crossRole);
 });
+
+test("Sett weighs sole frontline duty against a health-stacking enemy jungler", () => {
+  const foes = ["Gnar", "Zac", "Lux", "Caitlyn", "Blitzcrank"];
+  const draft = (friends: string[]) => build(d, "Sett", [], foes, "Gnar", friends, "Top")!.slots;
+  const slots = draft(["Belveth", "Karma", "Ziggs", "Soraka"]);
+  assert.equal(slots[0].choice.id, "6631");
+  assert.match(slots[0].reasons.join(" "), /satu-satunya frontline.*Zac/);
+  assert.ok(slots[0].alternatives.some(item => item.id === "3153"));
+  const visage = slots.find(slot => slot.choice.id === "3065");
+  assert.match(visage!.reasons.join(" "), /Karma dan Soraka/);
+  assert.equal(draft(["DrMundo", "Karma", "Ziggs", "Soraka"])[0].choice.id, "3153");
+  assert.equal(draft(["Belveth", "Karma", "Soraka"])[0].choice.id, "3153");
+});
