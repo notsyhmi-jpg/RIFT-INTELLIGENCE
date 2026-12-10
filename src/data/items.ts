@@ -75,7 +75,7 @@ const collector = item(
 );
 const ghost = item(
   3142,
-  "Lethality untuk sasaran nipis. Mobility item bantu cari sudut sebelum fight.",
+  "Lethality untuk target yang lembik. Mobility item bantu cari sudut sebelum fight.",
 );
 const pd = item(
   3046,
@@ -151,7 +151,7 @@ const merc = item(
 );
 const steel = item(
   3047,
-  "Armor dan pertahanan terhadap serangan biasa bila lawan banyak physical auto.",
+  "Armor dan passive bantu kau tahan auto bila lawan banyak physical damage.",
 );
 const sorc = item(
   3020,

@@ -137,11 +137,11 @@ function App({
         </nav>
         <div className="sideBottom">
           <div className="connection">
-            <i /> <span>Profil lokal</span>
+            <i /> <span>Profil kau</span>
           </div>
           <button
-            title="Kecilkan atau besarkan sidebar"
-            aria-label="Kecilkan atau besarkan sidebar"
+            title="Tukar saiz sidebar"
+            aria-label="Tukar saiz sidebar"
             onClick={() => setP({ ...p, compact: !p.compact })}
           >
             <Icon name="menu" />
@@ -167,7 +167,7 @@ function App({
                   ? "Susun pick, semak matchup dan rancang build kau."
                   : page === "pool"
                     ? "Pilih champion yang kau main dan tetapkan mastery ikut role."
-                    : "Semak patch, sumber data dan liputan analisis."}
+                    : "Tengok patch yang app guna dan apa yang dah disemak."}
               </p>
             </div>
             {page === "draft" && (
@@ -235,9 +235,9 @@ function App({
                       ))}
                     </select>
                     <button className="link" onClick={() => {
-                      setTab("Cadangan pick");
+                      setTab("Suggestion pick");
                       document.querySelector(".analysisCol")?.scrollIntoView({ block: "start" });
-                    }}>Cadangkan pick</button>
+                    }}>Suggestion pick</button>
                     <button
                       className="myPick"
                       onClick={() => {
@@ -416,7 +416,7 @@ function App({
               <div className="body stack">
                 <h3>Data Dragon {d.version}</h3>
                 <label>
-                  Dataset simulasi{" "}
+                  Patch untuk draft{" "}
                   <select
                     value={useLatest ? "latest" : "verified"}
                     onChange={(e) => {
@@ -449,10 +449,10 @@ function App({
                     }}
                   >
                     <option value="verified">
-                      Build &amp; formula disahkan · {verified.version}
+                      Build &amp; kiraan yang dah disemak · {verified.version}
                     </option>
                     <option value="latest">
-                      Roster terbaru tersedia · {current.version}
+                      Roster terbaru · {current.version}
                     </option>
                   </select>
                 </label>
@@ -472,22 +472,18 @@ function App({
                 <button disabled={sync} onClick={() => void check()}>
                   {sync ? "Tengah semak Riot…" : "Semak versi Riot"}
                 </button>
-                <h4>Sumber & keyakinan</h4>
+                <h4>Data ni datang dari mana?</h4>
                 <p>
                   Stat asas, ikon, harga, rune dan cooldown datang daripada
                   Riot. Formula champion dan shard disemak dengan fail game
-                  CommunityDragon 16.23 pada 8 Disember 2026. Formula dan
-                  pilihan shop terperinci terikat pada {VERIFIED}.
+                  CommunityDragon 16.23 pada 8 Disember 2026. Kiraan skill dan pilihan item penuh guna patch {VERIFIED}.
                 </p>
                 <p>
                   Sett, Twisted Fate, Viktor, Jhin, Miss Fortune dan Xayah ada
-                  profil terperinci. Rating draft dan role ialah penilaian
-                  kurasi. Role atau kit baru mungkin belum diliputi. Tiada win
-                  rate atau sampel meta yang disahkan.
+                  profil terperinci. Skor draft dan role ikut kit champion. Kit baru mungkin belum sempat disemak. App tak guna angka win rate.
                 </p>
                 <p>
-                  Simulasi draft diisi manual. Pendaftaran dan audit Developer
-                  Portal diperlukan untuk produk yang disediakan kepada pemain.
+                  Kau isi draft sendiri. Untuk edarkan app kepada pemain, projek kena didaftarkan dan diaudit melalui Riot Developer Portal.
                 </p>
                 <div className="sources">
                   <a href="https://developer.riotgames.com/docs/lol">

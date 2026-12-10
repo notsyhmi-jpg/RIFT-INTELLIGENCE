@@ -41,7 +41,7 @@ export function poolPlan(id: string, roster: Record<string, Champion>, opponents
       else if (friends.length === 4 && carries.length && !friends.some(x => has(x, "peel")) && divers.length)
         fight = fightFor("Peel untuk carry", "Kalau diver dah guna gap closer, cari Gold Card pada carry lawan.", ["3158", "3094"], "PhaseRush", 11,
           `Simpan Gold Card untuk tahan ${names(divers)} bila dia masuk ke arah ${names(carries)}. Haste pendekkan sela kad dan range Energized bantu kau stun dari sisi carry.`);
-      else if (setup.length) fight = fightFor("Susul tangkapan kawan", "Kalau diver asyik sampai ke carry dulu, simpan Gold Card untuk peel.", ["3094", "3158"], "Electrocute", 8, `Susul tangkapan ${names(setup)} dengan Gold Card. Kau ada masa untuk sambung Q dan auto pada sasaran yang sama.`);
+      else if (setup.length) fight = fightFor("Susul tangkapan kawan", "Kalau diver asyik sampai ke carry dulu, simpan Gold Card untuk peel.", ["3094", "3158"], "Electrocute", 8, `Susul tangkapan ${names(setup)} dengan Gold Card. Kau ada masa untuk sambung Q dan auto pada target yang sama.`);
       else if (frontline.length) fight = fightFor("Kite frontline", "Kalau lawan mula tinggalkan frontline terdedah, cari stun pada backline dari sudut selamat.", ["4629"], "PhaseRush", 6, `Kite ${names(frontline)} sementara Pick a Card cooldown supaya kau boleh keluarkan stun kedua.`);
       break;
     case "Viktor":
@@ -67,13 +67,13 @@ export function poolPlan(id: string, roster: Record<string, Champion>, opponents
         : favor(["6676"], "PressTheAttack", 5, `Lawan ${laneNames}, auto–Q–auto pada champion yang sama bagi peluang untuk aktifkan Press the Attack.`);
       if (exposed) fight = fightFor("Kite sebelum channel R", "Kalau spell yang boleh putuskan channel dah digunakan, cari sudut Bullet Time.", ["3046", "3026"], "FleetFootwork", 11, `Bila ${names(divers)} masih boleh lompat masuk, kekal bergerak antara auto dan simpan Bullet Time sampai ancaman tu commit.`);
       else if (setup.length && frontline.length < 2 && !mostDamage) fight = fightFor("Susul CC dengan Bullet Time", "Kalau engage kawan tersasar, teruskan auto sambil cari sudut R yang baru.", ["6676", "3031"], "DarkHarvest", 9, `Tunggu CC ${names(setup)} sebelum channel Bullet Time. Crit menyokong wave R, dan hit pada musuh rendah HP boleh aktifkan Dark Harvest.`);
-      else if (frontline.length) fight = fightFor("Bekalkan DPS pada frontline", "Kalau kawan kunci beberapa sasaran serentak, tukar daripada auto kepada Bullet Time.", ["3036", "3006"], "PressTheAttack", 8, (mostDamage ? "Pick kawan kurang DPS berulang. " : "") + `Guna Attack Speed W untuk terus auto ${names(frontline)} pada target yang sama bila R cooldown.`);
+      else if (frontline.length) fight = fightFor("Fokus DPS pada frontline", "Kalau kawan kunci beberapa sasaran serentak, tukar daripada auto kepada Bullet Time.", ["3036", "3006"], "PressTheAttack", 8, (mostDamage ? "Pick kawan kurang DPS berulang. " : "") + `Guna Attack Speed W untuk terus auto ${names(frontline)} pada target yang sama bila R cooldown.`);
       break;
     case "Xayah":
       lane = poke.length ? favor(["3009", "3046"], "FleetFootwork", 9, `Lawan poke ${laneNames}, ambil auto pendek untuk pulih dan keluar. Memaksa trade panjang semata-mata untuk feather boleh makan diri.`)
         : favor(["3508", "6675"], "LethalTempo", 5, `Lawan ${laneNames}, selit auto selepas Q dan susun tiga feather untuk ancam root E.`);
       if (exposed) fight = fightFor("Balas dive dengan feather", "Kalau musuh dah habiskan engage, guna W untuk tekan target yang paling dekat.", ["3046", "3026"], "FleetFootwork", 11, `Simpan R bila ${names(divers)} masuk. Gerak ke tepi supaya laluan balik feather melintasi diver sebelum tekan E.`);
-      else if (cover.length || frontline.length >= 2 || mostDamage) fight = fightFor("Bekalkan DPS dengan auto dan feather", "Kalau cover kawan terpisah, simpan R dan feather untuk laluan diver masuk.", ["6675", "3006"], "LethalTempo", 10,
+      else if (cover.length || frontline.length >= 2 || mostDamage) fight = fightFor("Main DPS dengan auto dan feather", "Kalau cover kawan terpisah, simpan R dan feather untuk laluan diver masuk.", ["6675", "3006"], "LethalTempo", 10,
         (cover.length ? `${names(cover)} boleh cover kau.` : `${names(frontline)} bagi sasaran untuk auto di depan.`) +
         " Auto berulang dengan W bina stack Lethal Tempo dan letak feather untuk root E.");
       break;
@@ -83,11 +83,11 @@ export function poolPlan(id: string, roster: Record<string, Champion>, opponents
       (has(laneAlly, "catch") || has(laneAlly, "engage"))) {
     const catchWhy = `Kalau ${names([laneAlly])} tangkap ${names(opponents)}, `;
     if (id === "MissFortune")
-      lane = favor(["6676", "3006"], "PressTheAttack", 8, catchWhy + "MF ada ruang untuk auto–Q–auto pada sasaran sama.");
+      lane = favor(["6676", "3006"], "PressTheAttack", 8, catchWhy + "MF ada ruang untuk auto–Q–auto pada target yang sama.");
     if (id === "Xayah")
       lane = favor(["3508", "6675"], "LethalTempo", 8, catchWhy + "susun auto dan feather sepanjang CC supaya E sambung root.");
     if (id === "Jhin")
-      lane = favor(["6676", "3031"], "DarkHarvest", 7, catchWhy + "sambung W dan simpan peluru keempat untuk sasaran yang dah cedera.");
+      lane = favor(["6676", "3031"], "DarkHarvest", 7, catchWhy + "sambung W dan simpan peluru keempat untuk target yang dah hilang HP.");
   }
   if (!fight && (friends.length >= 2 || foes.length >= 2)) {
     const [items, rune] = defaultFight[id];

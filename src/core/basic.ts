@@ -22,21 +22,21 @@ export function basicDuty(d: Dataset, id: string, role: Role, friends: string[],
     const areaThreats = divers.filter(x => has(x, "aoeCC") || has(x, "aoe"));
     if (areaThreats.length && canRecommend("3190")) return { duty: "Lindungi team masa engage",
       why: `${name(areaThreats)} boleh kena beberapa orang sekali. Shield kawasan melindungi kawan yang rapat masa engage sampai.`,
-      item: "3190", pivot: "Kalau musuh fokus satu carry dan kau boleh kekal dekat dia, timbang perlindungan satu sasaran." };
-    if (!areaThreats.length && canRecommend("3109")) return { duty: "Peel untuk carry", why: `Bila ${name(divers)} masuk, kekal dekat ${name(carries)}. Ikat carry yang paling kerap difokus supaya kau boleh tanggung sebahagian damage dia.`,
-      item: "3109", pivot: "Kalau damage mula kena beberapa kawan sekali, timbang shield kawasan." };
+      item: "3190", pivot: "Kalau musuh fokus satu carry dan kau boleh kekal dekat dia, cari item yang boleh lindungi carry tu." };
+    if (!areaThreats.length && canRecommend("3109")) return { duty: "Peel untuk carry", why: `Bila ${name(divers)} masuk, kekal dekat ${name(carries)}. Link dengan carry yang lawan selalu fokus supaya kau boleh tanggung sebahagian damage dia.`,
+      item: "3109", pivot: "Kalau ramai kawan kena damage serentak, cari shield AoE." };
   }
   if (["Ashe", "Jinx", "Twitch"].includes(id) && role === "ADC" && front.length >= 2 && canRecommend("3036"))
     return { duty: "Tekan frontline dari belakang", why: `Kau boleh terus auto ${name(front)} semasa team jaga ruang. Kalau mereka bina armor, penetration bantu physical damage kau lepas pertahanan tu.`,
       item: "3036", pivot: "Kalau kau terpaksa undur sebelum sempat auto, dahulukan gerakan atau perlindungan." };
   if (poke.has(id) && role === "Mid" && front.length && (front.length >= 2 || cover.length) && canRecommend("6653"))
     return { duty: "Tekan frontline dari jauh", why: `Spell berulang pada ${name(front)} boleh kekalkan burn ikut HP maksimum mereka.`,
-      item: "6653", pivot: "Kalau sasaran utama jadi carry nipis yang hanya terdedah sekejap, timbang burst untuk satu rotation." };
+      item: "6653", pivot: "Kalau carry lawan cuma terbuka sekejap, cari burst yang boleh masuk dalam satu rotation." };
   if (has(id, "peel") && carries.length && divers.length)
     return { duty: "Lindungi carry", why: `Simpan alat peel untuk ${name(divers)} bila mereka cuba rapat dengan ${name(carries)}. Haste membantu kalau fight cukup panjang untuk guna spell perlindungan sekali lagi.`,
       pivot: "Kalau carry dah selamat, guna CC untuk tangkap lawan yang tersalah posisi." };
   if (has(id, "front") && alone)
-    return { duty: "Pegang frontline", why: `Empat pick kawan dah diketahui. ${name(carries.length ? carries : friends)} perlukan kau untuk tahan ruang. Utamakan HP dan pertahanan ikut damage yang sampai dulu supaya kau sempat balas.`,
+    return { duty: "Pegang frontline", why: `Semua kawan dah pick. ${name(carries.length ? carries : friends)} perlukan kau untuk tahan ruang. Utamakan HP dan pertahanan ikut damage yang sampai dulu supaya kau sempat balas.`,
       pivot: "Kalau lawan boleh lepasi kau untuk dive, kekal dekat carry dan simpan CC." };
   if (has(id, "dps") && (cover.length || front.length))
     return { duty: "Bekalkan damage berterusan", why: (cover.length ? `${name(cover)} boleh buka ruang untuk kau. ` : "") +
@@ -56,7 +56,7 @@ export function basicDuty(d: Dataset, id: string, role: Role, friends: string[],
       pivot: "Kalau kau yang perlu masuk dulu, dahulukan ketahanan untuk serangan balas." };
   return { duty: "Tugas belum jelas", why: friends.length + foes.length < 9
     ? `Tambah pick kawan dan musuh untuk tentukan tugas ${d.champions[id].name} sebagai ${role}.`
-    : "Ciri kit yang disemak belum cukup untuk pilih tugas khusus dalam draft ni.",
+    : "Belum cukup info tentang kit champion ni untuk tentukan tugas dia dalam draft kau.",
     pivot: "" };
 }
 
@@ -85,7 +85,7 @@ export function basic(d: Dataset, id: string, role: Role, foes: string[]) {
       ? "Hilang kelebihan range kalau diver berjaya rapat."
       : has(id, "dps")
         ? "Damage jatuh bila kau terpaksa lama berhenti menyerang."
-        : "Interaksi kelemahan khusus belum disemak.";
+        : "Belum ada nota khusus pasal kelemahan champion ni.";
   const options = poke.has(id)
     ? {
         item: "1056",

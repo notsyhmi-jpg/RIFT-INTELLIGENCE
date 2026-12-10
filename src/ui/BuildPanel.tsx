@@ -41,7 +41,7 @@ const pending: Record<string, string> = {
   MissFortune:
     "Rotation Love Tap berbilang target, masa bergerak selepas bounce dan channel R yang terputus.",
   Xayah:
-    "Feather melebihi lima, sudut pergerakan target dan peluang sebenar setiap feather kena.",
+    "Lebih daripada lima feather, arah target bergerak dan berapa feather yang betul-betul kena.",
 };
 function Compare({
   d,
@@ -64,7 +64,7 @@ function Compare({
     right = alternative
       ? calculate(d.version, c, d.items[alternative], setup, proc)
       : null;
-  if (!base || !left) return <p>Pengiraan belum disahkan untuk patch ni.</p>;
+  if (!base || !left) return <p>Kiraan ni belum disemak untuk patch ni.</p>;
   function field(
     key: keyof Conditions,
     label: string,
@@ -158,9 +158,9 @@ function Compare({
       <details className="calc">
         <summary>Banding stat & kiraan skill</summary>
         <p>
-          Satu pembelian atas stat asal yang sama. {priorItemHP
-            ? `Kedua-dua pilihan bermula dengan ${priorItemHP} bonus HP daripada item siap sebelumnya. Bonus stat lain dan rune bermula pada sifar.`
-            : "Item sedia ada dan rune dianggap kosong."} Masukkan bonus stat tambahan kalau nak uji setup
+          Dua-dua item guna stat permulaan yang sama. {priorItemHP
+            ? `Dua-dua pilihan mula dengan ${priorItemHP} bonus HP daripada item yang kau dah beli. Bonus stat lain dan rune bermula pada sifar.`
+            : "Kiraan mula tanpa item atau rune."} Masukkan bonus stat tambahan kalau nak uji setup
           lain. Setiap skill diuji berasingan pada rank pilihan.
         </p>
         <div className="seg">
@@ -281,7 +281,7 @@ function Compare({
           </table>
         </div>
         <p>
-          Perubahan maximum HP dengan {d.items[selected].name} ialah{" "}
+          Beza max HP bila beli {d.items[selected].name} ialah{" "}
           {fmt(gain(base["Maximum HP"], left["Maximum HP"]) ?? 0)}%. Nilai
           Effective HP asingkan serangan physical dan magic.
         </p>
@@ -297,7 +297,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
   if (!id || !c)
     return (
       <p className="empty">
-        Pilih champion untuk slot {p.role} team kau untuk tengok cadangan item dan rune yang tersedia.
+        Pilih champion untuk slot {p.role} team kau untuk tengok pilihan item dan rune.
       </p>
     );
   const prefs = p.priorities[id] ?? [],
@@ -354,10 +354,10 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
         </div>
       </div>
       {b && <div>
-        <h4>Cadangan automatik</h4>
+        <h4>Build untuk draft kau</h4>
         <small>{foes.length || friends.length
           ? "Ikut pick team kau dan musuh setakat ni."
-          : "Ikut kit champion dulu. Cadangan dikemas kini bila kau tambah pick."}
+          : "Ikut kit champion dulu. Build ikut berubah bila kau tambah pick."}
           {prefs.length > 0 && " Playstyle aktif · " + prefs.join(", ")}</small>
       </div>}
       <section className="inset" aria-label="Tugas teamfight">
@@ -462,14 +462,14 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
             </p>
           )}
           <small>
-            Build penuh, rune page dan pengiraan skill belum disahkan untuk
+            Build penuh, rune page dan kiraan skill belum disemak untuk
             champion atau patch ni.
           </small>
         </div>
       ) : (
         <>
           <div className="between">
-            <h4>Urutan beli item</h4>
+            <h4>Turutan beli item</h4>
             <small>{friends.length + foes.length + 1}/10 pick</small>
           </div>
           {b.start && (
@@ -499,7 +499,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
             ))}
           </div>
           <div className="draftReasons">
-            <h4>Kenapa beli ikut urutan ni?</h4>
+            <h4>Kenapa beli ikut turutan ni?</h4>
             <ul>
               {b.slots.slice(0, 3).map(({ choice, reasons, alternatives }, i) => {
                 const pivot = id === "Sett" && i < 2 ? settPivot[choice.id] : undefined;
@@ -519,7 +519,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
               <small>Keputusan slot {b.settComparison.slot + 1} · Bloodmail atau Dead Man’s?</small>
               <h4>Dahulukan {d.items[b.settComparison.choice.id].name}</h4>
               <p>{b.settComparison.why}</p>
-              <p>Dengan {fmt(b.settComparison.priorHP)} bonus HP daripada item siap sebelumnya,
+              <p>Dengan {fmt(b.settComparison.priorHP)} bonus HP daripada item yang kau dah beli,
                 Bloodmail beri {fmt(b.settComparison.fullHealthAD)} AD pada HP penuh.
                 Dead Man’s beri {itemStats(d.items["3742"]).Armor} armor dan Movement Speed.</p>
               <p><b>Bila patut tukar?</b> {b.settComparison.switchWhen}</p>
@@ -531,10 +531,10 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
             </article>
           )}
           <details>
-            <summary>Ubah playstyle (pilihan)</summary>
+            <summary>Ubah playstyle kau</summary>
             <div>
               <div className="between">
-                <h4>Keutamaan {c.name}</h4>
+                <h4>Fokus kau untuk {c.name}</h4>
                 <button
                   className="link"
                   onClick={() =>
@@ -604,10 +604,9 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
                   : "Pilihan ikut kit dan matchup."}
               </small>
               <p>
-                Anggaran nilai stat asas{" "}
+                Stat asas bernilai lebih kurang{" "}
                 {fmt(componentValue(d.items[slot.choice.id], d.items))}g ikut
-                harga komponen satu stat. Passive dan stat tanpa komponen
-                rujukan dikecualikan.
+                harga komponen satu stat. Kiraan ni cuma ambil stat yang ada harga komponen sebagai rujukan.
               </p>
               <details>
                 <summary>Stat & passive rasmi</summary>
@@ -641,7 +640,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
             </article>
           )}
           <small>
-            Urutan ni fleksibel. Banding setiap slot sebagai keputusan beli.
+            Kau boleh ubah turutan beli ikut keadaan game.
             Kalau role quest perlukan slot sendiri, utamakan quest dan tangguh
             item terakhir.
           </small>
@@ -659,7 +658,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
         {deep[id] && <p>{deep[id].directions}</p>}
         {pending[id] && (
           <details>
-            <summary>Pengiraan belum disahkan</summary>
+            <summary>Kiraan yang belum disemak</summary>
             <p>{pending[id]}</p>
           </details>
         )}

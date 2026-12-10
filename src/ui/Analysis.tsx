@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { analyze, advise, labels, matchup, weights } from "../core/draft.ts";
+import { analyze, advise, labels, matchup, pickTiers, weights } from "../core/draft.ts";
 import type { Category, PickScope } from "../core/draft.ts";
 import { damage, deep, lanes } from "../data/intelligence.ts";
 import { roles } from "../data/types.ts";
@@ -32,7 +32,20 @@ export function Analysis({
     d.champions,
   );
   const [scope, setScope] = useState<PickScope>("autofill");
-  const suggestions = tab === "Cadangan pick" ? advise(p, d.champions, scope) : [];
+  const suggestions = tab === "Suggestion pick" ? advise(p, d.champions, scope) : [];
+  function pickCard(s: (typeof suggestions)[number]) {
+    return (
+      <div className="suggestion" key={s.id}>
+        <div className="row">
+          <SpriteIcon image={d.champions[s.id].image} version={d.version} localVersion={local} size={36} />
+          <div><b>{d.champions[s.id].name}</b><small>{s.mastery}</small></div>
+          <button className="pickBtn" aria-label={`${mine ? "Ganti dengan" : "Pick"} ${d.champions[s.id].name} untuk ${p.role}`}
+            onClick={() => onPick(s.id)}>{mine ? "Ganti" : "Pick"}</button>
+        </div>
+        <p>{s.notes.join(" ")}</p>
+      </div>
+    );
+  }
   return (
     <aside className="analysisCol">
       <section className="panel">
@@ -46,44 +59,50 @@ export function Analysis({
           </span>
         </div>
         <div className="tabs">
-          {["Ringkasan", "Cadangan pick", "Matchup", "Build & rune"].map((t) => (
+          {["Ringkasan", "Suggestion pick", "Matchup", "Build & rune"].map((t) => (
             <button key={t} aria-pressed={t === tab} onClick={() => onTab(t)}>
               {t}
             </button>
           ))}
         </div>
         <div className="body">
-          {tab === "Cadangan pick" ? (
+          {tab === "Suggestion pick" ? (
             <>
               <div className="between">
-                <h3>Cadangan untuk {p.role}</h3>
+                <h3>Suggestion pick · {p.role}</h3>
                 <button className="link" onClick={openPool}>Edit pool</button>
               </div>
-              <div className="filters" role="group" aria-label="Sumber cadangan">
-                <button aria-pressed={scope === "autofill"} onClick={() => setScope("autofill")}>Autofill · semua calon {p.role}</button>
+              <div className="filters" role="group" aria-label="Pilih senarai champion">
+                <button aria-pressed={scope === "autofill"} onClick={() => setScope("autofill")}>Autofill · semua pick {p.role}</button>
                 <button aria-pressed={scope === "pool"} onClick={() => setScope("pool")}>Pool aku</button>
               </div>
               <p>{friends.length || a.enemy.ids.length
-                ? `Berdasarkan ${friends.length} pick kawan dan ${a.enemy.ids.length} pick musuh. Cadangan berubah bila draft berubah.`
-                : "Belum ada pick lain. Pilihan awal ikut role dan pengalaman kau. Isi pick kawan atau musuh untuk tengok padanan draft."}</p>
-              {suggestions.slice(0, 4).map(s => (
-                <div className="suggestion" key={s.id}>
-                  <div className="row">
-                    <SpriteIcon image={d.champions[s.id].image} version={d.version} localVersion={local} size={36} />
-                    <div><b>{d.champions[s.id].name}</b><small>{s.mastery}</small></div>
-                    <button className="pickBtn" aria-label={`${mine ? "Ganti dengan" : "Pick"} ${d.champions[s.id].name} untuk ${p.role}`}
-                      onClick={() => onPick(s.id)}>{mine ? "Ganti" : "Pick"}</button>
-                  </div>
-                  <p>{s.notes.join(" ")}</p>
-                </div>
-              ))}
+                ? `Ikut ${friends.length} pick kawan dan ${a.enemy.ids.length} pick musuh. Pick paling ngam ada di atas.`
+                : "Belum ada pick lain. Buat masa ni, tengok role dan champion yang kau biasa main dulu."}</p>
+              {pickTiers.map(tier => {
+                const picks = suggestions.filter(s => s.tier === tier);
+                if (!picks.length) return null;
+                const preview = picks.slice(0, 3);
+                return (
+                  <section className="pickTier" key={p.role + scope + tier} aria-label={tier}>
+                    <h4>{tier} <small>({picks.length})</small></h4>
+                    {preview.map(pickCard)}
+                    {picks.length > preview.length && (
+                      <details>
+                        <summary>Tengok {picks.length - preview.length} pick lagi</summary>
+                        {picks.slice(preview.length).map(pickCard)}
+                      </details>
+                    )}
+                  </section>
+                );
+              })}
               {!suggestions.length && <p>{scope === "pool"
-                ? "Tiada pick tersedia dalam pool role ni. Pilih Autofill untuk tengok calon lain."
-                : "Semua calon role ni dah dipilih atau diban."}</p>}
+                ? "Tak ada pick yang boleh dipilih dari pool kau untuk role ni. Cuba Autofill."
+                : "Semua champion untuk role ni dah kena pick atau ban."}</p>}
               <details>
-                <summary>Macam mana pick dinilai?</summary>
-                <p>App tengok ancaman lawan termasuk matchup role kau, apa yang team perlukan, mastery dan playstyle yang kau simpan. Untuk bot lane, kedua-dua pick lawan diambil kira. Pengalaman dari role lain diberi kurang berat. Pick yang dah diambil atau diban terus ditapis.</p>
-                <p>Cadangan ikut ciri kit yang dah disemak. Draft separa guna pick yang dah nampak. Tiada data win rate dalam penilaian ni.</p>
+                <summary>Macam mana ranking ni jalan?</summary>
+                <p>Sangat sesuai bila kit champion tu ada kelebihan yang jelas dalam draft ni. Sesuai kalau pick tu boleh jalan atau draft masih kosong. Kurang sesuai bila matchup yang susah lebih berat daripada apa yang pick tu tambah pada team.</p>
+                <p>Matchup dan combo team tentukan susunan dulu. Kalau seri, baru app tengok mastery dan playstyle kau. Champion luar pool pun boleh jadi pick nombor satu. Untuk bot lane, app kira dua-dua lawan. Ranking ni tak guna win rate.</p>
               </details>
             </>
           ) : tab === "Build & rune" ? (
@@ -137,7 +156,7 @@ export function Analysis({
                       ? "Bacaan awal ikut pick yang dah masuk. Masih ada " +
                         (10 - a.filled) +
                         " slot kosong."
-                      : "Kesemua slot dah diisi. Skor ni anggaran ikut komposisi."}
+                      : "Draft dah penuh. Ini anggaran kekuatan dua-dua team."}
                 </p>
                 <div className="progress">
                   {p.picks.map((v, i) => (
@@ -178,8 +197,7 @@ export function Analysis({
               <details>
                 <summary>Semua 12 kategori</summary>
                 <small>
-                  Skor heuristik 0–100. Weight awal belum divalidasi dengan
-                  rekod game.
+                  Skor 0–100 ikut kit champion. Belum diuji dengan keputusan game sebenar.
                 </small>
                 <table>
                   <thead>
@@ -207,9 +225,8 @@ export function Analysis({
               {a.ally.n >= 2 && a.enemy.n >= 2 && (
                 <p>
                   <small>
-                    Skor draft berwajaran · Kau {a.ally.total.toFixed(1)} /
-                    Musuh {a.enemy.total.toFixed(1)}. Skala 0–100 mengukur
-                    kesesuaian komposisi.
+                    Skor draft · Kau {a.ally.total.toFixed(1)} /
+                    Musuh {a.enemy.total.toFixed(1)}. Skor penuh 100.
                   </small>
                 </p>
               )}
@@ -239,8 +256,7 @@ export function Analysis({
                         </>
                       )}
                       <small>
-                        Profil digunakan {t.n}/{t.ids.length} pick. Damage ikut
-                        build boleh berubah.
+                        App boleh nilai {t.n} daripada {t.ids.length} pick. Jenis damage boleh berubah ikut build.
                       </small>
                     </details>
                   ))}

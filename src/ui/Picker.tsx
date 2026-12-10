@@ -131,7 +131,7 @@ export function Picker({
         </div>
         {!list.length && (
           <p className="empty">
-            Tak jumpa champion. Cuba alias lain atau pilih Semua role.
+            Tak jumpa champion tu. Cuba nama pendek atau tukar ke Semua role.
           </p>
         )}
       </div>
@@ -151,7 +151,7 @@ export function Pool(props: PanelProps) {
         </div>
         <div className="body stack">
           <label>
-            Role pool
+            Pool untuk role
             <select
               value={p.role}
               onChange={(e) => setP({ ...p, role: e.target.value as Role })}

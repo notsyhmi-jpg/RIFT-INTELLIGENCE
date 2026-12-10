@@ -260,6 +260,9 @@ export const pickWeights = {
   meta: 10,
   style: 10,
 };
+export const pickTiers = ["Sangat sesuai", "Sesuai", "Kurang sesuai"] as const;
+type PickTier = (typeof pickTiers)[number];
+
 export type PickScope = "pool" | "autofill";
 
 export function advise(p: Profile, champs: Record<string, Champion>, scope: PickScope = "pool") {
@@ -291,6 +294,11 @@ export function advise(p: Profile, champs: Record<string, Champion>, scope: Pick
       } else if (has(id, "safe")) {
         counter += 0.5;
         notes.push(`Ada cara untuk selamatkan diri bila ${named(divers)} dive.`);
+      } else if (divers.length >= 2 && allies.length === 4 &&
+          !allies.some(x => has(x, "peel") || has(x, "front")) &&
+          champs[id].stats.attackrange >= 400 && (has(id, "dps") || has(id, "poke") || has(id, "wave"))) {
+        counter -= 0.5;
+        notes.push(`Susah nak cari ruang untuk hit bila ${named(divers)} dive. Team kau kurang frontline dan peel.`);
       }
     }
     if (tanks.length >= 2) {
@@ -299,7 +307,7 @@ export function advise(p: Profile, champs: Record<string, Champion>, scope: Pick
         notes.push(`Boleh terus tekan frontline ${named(tanks)} dalam fight panjang.`);
       } else if (id === "Jhin") {
         counter -= 0.4;
-        notes.push(`Masa reload bagi ${named(tanks)} ruang untuk mara.`);
+        notes.push(`Masa kau reload, ${named(tanks)} boleh jalan ke depan.`);
       }
     }
     if (poke.length && has(id, "engage")) {
@@ -312,7 +320,7 @@ export function advise(p: Profile, champs: Record<string, Champion>, scope: Pick
     } else if (lanePoke.length && (has(id, "healing") || has(id, "poke"))) {
       counter += 0.3;
       notes.push(has(id, "poke") ? `Boleh balas poke ${named(lanePoke)} dari jauh ${location}.`
-        : `Pemulihan HP bantu hadap poke ${named(lanePoke)} ${location}.`);
+        : `Boleh pulihkan HP lepas kena poke ${named(lanePoke)} ${location}.`);
     }
     if (allies.length && has(id, "front") && !count(allies, "front")) {
       synergy += 0.6;
@@ -323,14 +331,14 @@ export function advise(p: Profile, champs: Record<string, Champion>, scope: Pick
       notes.push(`CC kawasan ${named(setup)} boleh tahan musuh dalam AoE kau.`);
     } else if (followUp.length && has(id, "aoeCC")) {
       synergy += 0.65;
-      notes.push(`CC kawasan kau boleh sediakan sasaran untuk AoE ${named(followUp)}.`);
+      notes.push(`CC kau boleh kunci beberapa target untuk AoE ${named(followUp)}.`);
     }
     const damageType = damage(id);
     if (allies.length >= 2 && (damageType === "Magic" || damageType === "Physical") &&
         (has(id, "dps") || has(id, "burst") || has(id, "poke")) &&
         allies.every(ally => damage(ally) === (damageType === "Magic" ? "Physical" : "Magic"))) {
       synergy += 0.45;
-      notes.push(`Damage ${damageType.toLowerCase()} kau pelbagaikan damage team bersama ${named(allies)}.`);
+      notes.push(`Kau tambah ${damageType.toLowerCase()} damage supaya lawan susah nak stack satu jenis resist lawan team kau.`);
     }
     const familiar = rolePool.find(entry => entry.id === id);
     const other = familiar ? undefined : p.pool.filter(entry => entry.id === id)
@@ -352,10 +360,13 @@ export function advise(p: Profile, champs: Record<string, Champion>, scope: Pick
     const style = preferences.length ? matched.length / preferences.length : 0;
     if (matched.length) notes.push("Sesuai dengan playstyle kau · " + matched.join(", ") + ".");
     if (scope === "autofill" && id === starter.id) notes.push(starter.plan);
-    if (!notes.length) notes.push("Pilihan untuk role " + p.role + ". Belum ada interaksi khusus yang dikesan untuk pick ni.");
-    const score = pickWeights.counter * Math.min(1, counter) + pickWeights.ally * Math.min(1, synergy)
-      + pickWeights.mastery * comfort + pickWeights.style * style;
-    return { id, score, notes, mastery: experience ? experience.mastery + " · " + experience.role : "Luar pool kau" };
-  }).sort((a, b) => b.score - a.score || (scope === "autofill" ? Number(b.id === starter.id) - Number(a.id === starter.id) : 0)
+    if (!notes.length) notes.push("Boleh main " + p.role + ". Setakat ni belum nampak combo atau matchup yang menonjol untuk pick ni.");
+    const draftFit = pickWeights.counter * Math.min(1, counter) + pickWeights.ally * Math.min(1, synergy);
+    const score = draftFit + pickWeights.mastery * comfort + pickWeights.style * style;
+    let tier: PickTier = "Sesuai";
+    if (draftFit < 0) tier = "Kurang sesuai";
+    else if (draftFit >= 20) tier = "Sangat sesuai";
+    return { id, score, draftFit, tier, notes, mastery: experience ? experience.mastery + " · " + experience.role : "Luar pool kau" };
+  }).sort((a, b) => b.draftFit - a.draftFit || b.score - a.score || (scope === "autofill" ? Number(b.id === starter.id) - Number(a.id === starter.id) : 0)
     || champs[a.id].name.localeCompare(champs[b.id].name));
 }

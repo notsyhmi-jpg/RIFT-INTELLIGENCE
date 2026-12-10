@@ -672,3 +672,24 @@ test("Sett weighs sole frontline duty against a health-stacking enemy jungler", 
   assert.equal(draft(["DrMundo", "Karma", "Ziggs", "Soraka"])[0].choice.id, "3153");
   assert.equal(draft(["Belveth", "Karma", "Soraka"])[0].choice.id, "3153");
 });
+
+test("draft fit ranks an out-of-pool ADC over a main and orders the three tiers", () => {
+  const p = fresh();
+  p.role = "ADC";
+  p.pool = [{ id: "Jhin", role: "ADC", mastery: "Main Champion" }];
+  p.picks[5] = "Ornn";
+  p.picks[6] = "Zac";
+  const picks = advise(p, d.champions, "autofill");
+  assert.equal(picks[0].mastery, "Luar pool kau");
+  assert.equal(picks[0].tier, "Sangat sesuai");
+  assert.deepEqual([...new Set(picks.map(x => x.tier))], ["Sangat sesuai", "Sesuai", "Kurang sesuai"]);
+  assert.equal(picks.find(x => x.id === "Jhin")?.tier, "Kurang sesuai");
+  assert.equal(advise(p, d.champions, "pool")[0].tier, "Kurang sesuai");
+  assert.ok(picks.every((pick, i) => !i || picks[i - 1].draftFit >= pick.draftFit));
+  p.bans.push(picks[0].id);
+  assert.ok(!advise(p, d.champions, "autofill").some(x => x.id === p.bans[0]));
+  p.picks = empty();
+  const neutral = advise(p, d.champions, "autofill");
+  assert.ok(neutral.every(x => x.tier === "Sesuai"));
+  assert.equal(neutral[0].id, "Jhin");
+});
