@@ -16,6 +16,10 @@ Aplikasi peribadi untuk draft manual Summoner’s Rift dan persediaan sebelum ga
 - public/riot memegang snapshot serta ikon rasmi. Kekalkan snapshot yang sepadan dengan gate formula apabila membundel roster baru.
 - tests menguji engine menggunakan data sebenar dan kes sempadan. Jalankan npm test dan npm run build selepas perubahan. Semak draft, ganti pick dan persistence melalui browser untuk perubahan UI.
 
+## Commit dan push setiap feature
+
+Apabila satu feature siap, jalankan `npm test` dan `npm run build` serta semakan browser untuk perubahan UI. Selepas semakan lulus, commit perubahan yang berkaitan dengan feature itu sahaja. Gunakan mesej commit yang menerangkan apa yang berubah dan terus push ke GitHub projek ini. Sahkan commit sampai ke branch tujuan dan beri pengguna pautan commit.
+
 ## Peraturan data dan cadangan
 
 1. Gunakan Data Dragon untuk patch, stat, item, rune, spells dan aset. Cari data game daripada patch yang sama untuk nisbah skill, shard atau kumpulan shop yang tiada dalam Data Dragon.
