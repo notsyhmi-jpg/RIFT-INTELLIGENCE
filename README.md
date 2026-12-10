@@ -1,56 +1,53 @@
 # RIFT INTELLIGENCE
 
-Bilik draft peribadi untuk ranked preparation League of Legends. Masukkan pick sendiri, bandingkan komposisi dan tengok bagaimana item mengubah skill champion kau.
+RIFT INTELLIGENCE is a League of Legends draft planner for Summoner’s Rift. Enter picks and bans as your draft unfolds to see how the teams match up. For supported champions, the app recommends what to buy, which runes to take and why those choices fit both your lane and your role in teamfights.
 
-## Buka di Windows
+The app is built for Malaysian players first. The interface, matchup notes and build explanations are written in conversational Malaysian Malay. Champions, abilities, items and runes keep their official English names so you can find them in game.
 
-1. Klik dua kali **Launch RIFT.cmd** dalam folder projek. Browser buka [bilik draft lokal](http://127.0.0.1:5173/).
-2. Untuk PC baru, pasang Node.js 22.18+ dengan npm. Launcher pasang dependency pada kali pertama. Internet diperlukan untuk pemasangan itu. [Muat turun Node.js](https://nodejs.org/en/download)
-3. Biarkan terminal launcher terbuka sepanjang sesi. Tekan **Ctrl+C** dalam terminal untuk berhenti. Klik launcher yang sama untuk buka semula. Kalau server RIFT dah berjalan, launcher guna URL yang sama.
+## What works today
 
-Server terikat pada loopback. Kalau aplikasi lain sedang guna port 5173, launcher akan tunjuk ralat. LocalStorage ikut browser dan origin. Gunakan alamat serta port yang sama untuk sambung profil.
+| Feature | What you can do |
+| --- | --- |
+| Draft board | Draft both sides of a 5v5 with any of the 173 champions in the bundled roster. Search by name or alias, add bans, replace picks and swap positions. You can start analysing a draft with open slots. |
+| Team analysis | Compare damage profiles, engage, peel and other strengths across 12 categories. See which threats to play around and how each team can approach a fight. |
+| Personal champion pool | Set your role and mastery for each pick. The pick advisor weighs your available champions against the lane opponent and the allies already on the board. |
+| Builds and runes | Get a purchase order, boots, rune page, stat shards and summoner spells as soon as you select a supported champion. See why a choice fits, when to switch and how the advice changes with the draft. You can optionally select up to three playstyle preferences per champion. |
+| Item comparison | Compare two purchases at the same level against the same target. Change an assumption such as target magic resistance and see how it affects the abilities modelled for your champion. |
 
-## Cuba satu draft
+**Coverage depends on the dataset.** Detailed build and rune advice is available on **16.23.1** for **Twisted Fate, Sett, Viktor, Jhin, Miss Fortune and Xayah**. The bundled **16.24.1** snapshot adds newer roster and static data. Both snapshots work offline after setup. Draft scores reflect curated matchup judgments and should be read as guidance rather than win probabilities.
 
-1. Kekalkan role **Mid**. Cari **TF** dan klik **Twisted Fate**. Klik slot Mid musuh, cari **Zed** dan pilih ikon dia.
-2. Buka **Matchup** untuk tengok risiko kalau Gold Card dah terpakai masa Zed masuk. Buka **Build & rune** untuk semak pilihan pertahanan.
-3. Klik satu item dalam urutan pembelian. Pilih alternatif dan buka **Banding stat & kiraan skill**. Tukar MR target atau haste asal. Kedua-dua item diuji pada andaian yang sama.
-4. Buka **Champion pool** untuk ubah mastery. Klik slot berisi untuk ganti pick, atau tekan **Swap posisi** dan pilih slot tujuan. Bintang pada potret simpan favorit.
+## Run it locally
 
-## Patch dan offline
+You need [Node.js 22.18 or later](https://nodejs.org/en/download) with npm and an internet connection for the first dependency install. No Riot account or API key is required.
 
-**16.23.1** ialah dataset asal untuk simulasi dengan formula dan pilihan shop yang dah disemak. **16.24.1** mengandungi roster dan data statik lebih baru. Tukar di **Data & sumber → Dataset simulasi**. Kedua-dua snapshot ada 173 champion dan aset lokal. Selepas dependency dipasang, kedua-duanya boleh digunakan tanpa internet.
+**On Windows**
 
-Semakan Data Dragon berjalan di belakang. Keluaran baru disimpan dalam IndexedDB selepas semua bahagiannya lulus semakan. Sambungan gagal menghasilkan amaran. Ikon keluaran yang lebih baru daripada snapshot tempatan bergantung pada CDN atau cache HTTP browser. Versi live serantau belum disahkan.
+1. On the repository page, choose **Code → Download ZIP** and extract the archive.
+2. Open the extracted project folder and double-click **Launch RIFT.cmd**. On the first run it installs the dependencies, then opens the [local draft room](http://127.0.0.1:5173/) in your browser.
+3. Keep the launcher window open while you play with the draft. Press **Ctrl+C** in that window to stop the server.
 
-## Fungsi
+**From a terminal**
 
-- Draft 5 lawan 5, ban, alias, role filter pilihan, favorit, pilihan terbaru, ganti, buang dan swap.
-- Dua belas kategori berwajaran, archetype, damage profile, ancaman, synergy dan pelan untuk kedua-dua team.
-- Pick advisor ikut role dalam pool, mastery, lane lawan, kawan dan playstyle. Faktor tanpa data dikeluarkan daripada pengiraan.
-- Untuk enam profil terperinci, tab **Build & rune** terus pilih urutan beli, rune dan summoner spells bila champion kau dipilih. Sebab pilihan mengambil kira lane, ancaman musuh dan bantuan kawan. Cadangan berubah apabila pick bertukar, termasuk semasa draft belum penuh.
-- Sehingga tiga keutamaan playstyle bagi setiap champion. TF bermula dengan Damage, Movement Speed dan Health.
-- LocalStorage simpan draft, pool, mastery, pilihan terbaru dan keutamaan. Browser yang menyekat storage masih boleh guna sesi semasa.
+```sh
+git clone https://github.com/notsyhmi-jpg/RIFT-INTELLIGENCE.git
+cd RIFT-INTELLIGENCE
+npm ci
+npm run dev
+```
 
-## Development
+Open the local address printed in the terminal. Your draft, pool, mastery and preferences are saved in that browser. Use the same browser, address and port next time to pick up where you left off.
 
-Jalankan dari folder projek dengan Node.js 22.18+ dan npm.
+## Try your first draft
 
-| Tujuan | Arahan |
-|---|---|
-| Pasang dependency daripada lockfile | `npm ci` |
-| Buka server lokal | `npm run dev` |
-| Jalankan ujian tanpa internet | `npm test` |
-| Semak TypeScript dan hasilkan keluaran statik dalam dist | `npm run build` |
-| Cuba hasil build lokal | `npm run preview` |
+1. For this walkthrough, use dataset **16.23.1**. You can check it under **Data & sumber → Dataset simulasi**.
+2. In the draft room, select **Mid** as your role. Search for **TF** and pick **Twisted Fate**. Click the opposing Mid slot and pick **Zed**.
+3. Open **Matchup** to see why spending Gold Card changes how safely you can face Zed. Open **Build & rune** for the recommended purchase order and rune page. Add enemy and allied picks to see how the teamfight advice develops.
+4. Select an item in the purchase order, choose an alternative and open **Banding stat & kiraan skill** (compare stats and ability calculations). Change the target’s magic resistance to compare the two purchases under the same conditions.
 
-React dan React DOM ialah dependency runtime. Vite, TypeScript dan definisi jenis React digunakan untuk development. Skrip penyelenggaraan snapshot menggunakan Python 3 dan curl. Pengguna aplikasi hanya perlukan Node.js dan browser.
+## Development and project notes
 
-## Had dan pematuhan
+The app uses React, TypeScript and Vite. Run `npm test` for the engine tests, `npm run build` to type-check and build the static app into `dist/`, and `npm run preview` to try that build locally.
 
-Skor draft ialah heuristik kurasi. Angka damage memerlukan syarat yang dinyatakan pada paparan. Ujian item membandingkan satu pembelian daripada baseline stat yang sama. Senarai pengiraan, batas model dan keputusan ujian ada dalam [status projek](PROJECT_STATUS.md). Asal data dan had pengesahan ada dalam [rekod sumber](DATA_SOURCES.md).
+For a champion-by-champion breakdown of supported calculations and known gaps, see the [project status](PROJECT_STATUS.md). Patch provenance and verification details are in the [data source notes](DATA_SOURCES.md). Both documents are in Malay.
 
-Projek ini untuk simulasi manual, pendidikan dan theorycrafting. Profil kekal dalam browser. Tiada akaun, API key, panggilan model AI atau caj runtime. Notis undang-undang Riot ada pada setiap halaman.
-
-Riot menetapkan pendaftaran dan audit produk melalui Developer Portal. Projek ini dibina dan diuji secara lokal. Pendaftaran, audit dan pengedaran awam masih belum dibuat. Semak polisi dan rekod perubahan produk sebelum menyediakan akses kepada pemain lain. [Polisi umum Riot](https://developer.riotgames.com/policies/general) · [Polisi League of Legends](https://developer.riotgames.com/docs/lol)
-
+RIFT INTELLIGENCE is an independent fan project for manual draft preparation and theorycrafting. Riot Games does not endorse it. The app has been built and tested locally. Riot Developer Portal registration and audit are pending. [Riot developer policies](https://developer.riotgames.com/policies/general) · [League of Legends developer documentation](https://developer.riotgames.com/docs/lol)
