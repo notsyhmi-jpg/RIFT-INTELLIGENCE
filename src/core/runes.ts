@@ -39,6 +39,7 @@ export function runePlan(
   buildIds: string[] = [],
   friends: string[] = [],
   duo?: DuoLane,
+  compareAlternative = false,
 ) {
   if (d.version !== VERIFIED || !deep[id]) return null;
   const opponents = [lane, duo?.enemy].filter((x): x is string => !!x);
@@ -77,21 +78,26 @@ export function runePlan(
   for (const t of tactics) votes.set(t.rune, (votes.get(t.rune) ?? 0) + t.weight);
   if (fast || (!mage && (p.includes("Sustain") || p.includes("Attack Speed"))))
     votes.set(defaultKey, (votes.get(defaultKey) ?? 0) + 5);
+  const shortTrade = id === "Sett" && buildIds[0] === "3153" && friends.some(x => has(x, "front")) &&
+    foes.length >= 3 && foes.filter(x => has(x, "front")).length < 2;
+  if (shortTrade) votes.set("PressTheAttack", 8);
   const ranked = [...votes].sort((a, b) => b[1] - a[1]);
-  const key = ranked[0]?.[0] ?? defaultKey;
+  const recommended = ranked[0]?.[0] ?? defaultKey;
   const fallbackAlt =
-    key === "Conqueror"
+    id === "Sett" && recommended === "PressTheAttack" ? "Conqueror" : recommended === "Conqueror"
       ? "PressTheAttack"
       : mage
-        ? key === "Electrocute"
+        ? recommended === "Electrocute"
           ? "ArcaneComet"
           : "Electrocute"
-        : key === "FleetFootwork"
+        : recommended === "FleetFootwork"
           ? id === "Jhin"
             ? "Electrocute"
             : "PressTheAttack"
           : "FleetFootwork";
-  const alt = ranked[1]?.[0] ?? (fallbackAlt !== key ? fallbackAlt : "PressTheAttack");
+  const alternative = ranked[1]?.[0] ?? (fallbackAlt !== recommended ? fallbackAlt : "PressTheAttack");
+  const key = compareAlternative ? alternative : recommended;
+  const alt = compareAlternative ? recommended : alternative;
   const primary = d.runes.find((t) =>
     t.slots[0]?.runes.some((r) => r.key === key),
   );
@@ -165,10 +171,12 @@ export function runePlan(
               : "SummonerHeal"
         ];
   let keystoneWhy = activation[key];
-  if (id === "Sett" && lane && !has(lane, "poke") && d.champions[lane]?.stats.attackrange < 300)
+  if (key === "Conqueror" && id === "Sett" && lane && !has(lane, "poke") && d.champions[lane]?.stats.attackrange < 300)
     keystoneWhy = `Lawan ${names([lane])} di lane, Sett boleh sambung auto dan Q untuk kumpul stack Conqueror dalam trade panjang.`;
   if (!tactics.length && exposed && (key === "FleetFootwork" || key === "PhaseRush"))
     keystoneWhy = `${names(divers)} boleh terus masuk ke arah kau. Movement Speed bila rune aktif bantu kau keluar dari jangkauan mereka.`;
+  if (shortTrade && key === "PressTheAttack")
+    keystoneWhy = "Ada frontline lain yang boleh pegang ruang. Auto dan dua tumbukan Q bantu Sett capai tiga hit pada target sama masa trade BotRK.";
   const defensiveWhy = sideKeys[0] === "SecondWind"
     ? `Second Wind bantu pulih lepas poke ${names(pokeLane)}.`
     : divers.length || laneThreats.length

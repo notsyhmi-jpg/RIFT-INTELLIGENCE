@@ -693,3 +693,110 @@ test("draft fit ranks an out-of-pool ADC over a main and orders the three tiers"
   assert.ok(neutral.every(x => x.tier === "Sesuai"));
   assert.equal(neutral[0].id, "Jhin");
 });
+
+test("slot four keeps the first three purchases on both sides and accounts for Visage shield exactly once", () => {
+  const c = d.champions.Sett;
+  const owned = ["6631", "3111", "3071"].map(id => d.items[id]);
+  const calc = (key?: string, prefix = owned, setup = defaults) =>
+    calculate(d.version, c, key ? d.items[key] : undefined, setup, false, { owned: prefix })!;
+  const baseline = calc();
+  near(baseline["Maximum HP"] - calc(undefined, [])["Maximum HP"], 450 + Number(d.items["3071"].stats.FlatHPPoolMod));
+  const equivalentHP = { ...defaults, hp: d.items["3065"].stats.FlatHPPoolMod };
+  const shieldSetup = { ...defaults, grit: 80000 / calc("3065")["Maximum HP"] };
+  const visage = calc("3065", owned, shieldSetup);
+  const equal = calc(undefined, owned, { ...equivalentHP, grit: shieldSetup.grit });
+  near(equal["W · shield awal"], 400);
+  near(visage["W · shield awal"], 500);
+  near(visage["W · tengah, true damage"], equal["W · tengah, true damage"]);
+  const later = calc("3053", [...owned, d.items["3065"]]);
+  near(later["W · shield awal"], later["Had Grit"] * 1.25);
+  near(calc("3065", owned, { ...defaults, grit: 0 })["W · shield awal"], 0);
+  near(calc("3742").Armor - baseline.Armor, 55);
+});
+
+test("previous Deathcap and Lich Bane apply to a new purchase and its proc", () => {
+  const c = d.champions.Viktor, owned = [d.items["3089"], d.items["3100"]];
+  const calc = (key?: string) => calculate(d.version, c, key ? d.items[key] : undefined,
+    defaults, true, { owned })!;
+  near(calc("3135").AP - calc().AP, d.items["3135"].stats.FlatMagicDamageMod * 1.3);
+  near(calc("3135")["Spellblade · satu proc · raw"] - calc()["Spellblade · satu proc · raw"],
+    0.45 * (calc("3135").AP - calc().AP));
+  assert.ok(calc("3135")["Spellblade · satu proc · lepas MR"] > calc()["Spellblade · satu proc · lepas MR"]);
+  assert.equal(calculate("16.24.1", c, undefined, defaults, false, { owned }), null);
+});
+
+test("both legal rune pages share the inventory and conditional buffs require an explicit proc", () => {
+  const friends = ["Belveth", "Karma", "Ziggs", "Soraka"], foes = ["Gnar", "Zac", "Lux", "Caitlyn", "Blitzcrank"];
+  const plan = (alternative: boolean) => runePlan(d, "Sett", [], foes, "Gnar", "Top", ["6631"], friends, undefined, alternative)!;
+  const page = plan(false), other = plan(true);
+  assert.equal(page.first[0].key, "Conqueror");
+  assert.equal(other.first[0].key, page.alt!.key);
+  assert.equal(other.first.length, 4);
+  assert.equal(other.second.length, 2);
+  assert.ok(other.primary.key !== other.secondary.key);
+  const owned = [d.items["6631"], d.items["3111"], d.items["3071"]];
+  const run = (r: typeof page, active: boolean) => calculate(d.version, d.champions.Sett,
+    d.items["3065"], { ...defaults, level: 18 }, false, { owned, page: r, keystoneActive: active })!;
+  const idle = run(page, false), stacked = run(page, true), burst = run(other, true);
+  near(idle["W · shield awal"], idle["Had Grit"] * 1.25 * 1.05);
+  near(stacked["Total AD"] - idle["Total AD"], 12 * 4 * 0.6);
+  near(stacked["Maximum HP"], burst["Maximum HP"]);
+  near(burst["Rune · proc · raw"], 160);
+  near(burst["W · tepi · raw"], run(other, false)["W · tepi · raw"] * 1.08);
+  near(burst["W · tengah, true damage"], run(other, false)["W · tengah, true damage"]);
+  assert.equal(run(other, false)["Rune · proc · raw"], undefined);
+  assert.ok(stacked["W · tengah, true damage"] > burst["W · tengah, true damage"]);
+});
+
+test("changing a purchase updates later inventory, ignores illegal choices and survives restore", () => {
+  const friends = ["Belveth", "Karma", "Ziggs", "Soraka"], foes = ["Gnar", "Zac", "Lux", "Caitlyn", "Blitzcrank"];
+  const p = fresh();
+  p.purchases = { draft: "test", slots: { 0: "3153", 1: "bad" } };
+  const saved = restore(JSON.stringify(p), ids);
+  assert.deepEqual(saved.purchases?.slots, { 0: "3153" });
+  const slots = build(d, "Sett", [], foes, foes[0], friends, "Top", undefined, p.purchases.slots)!.slots;
+  assert.equal(slots[0].choice.id, "3153");
+  assert.ok(slots[1].choice.id !== "bad");
+  assert.equal(new Set(slots.map(s => s.choice.id)).size, slots.length);
+  const top = slots.slice(0, 3).map(s => d.items[s.choice.id]);
+  const stats = calculate(d.version, d.champions.Sett, undefined, defaults, false, { owned: top })!;
+  assert.ok(stats["On-hit · HP semasa target · raw"] > 0);
+});
+
+test("time, level and stacks modify both purchases under the same rune assumptions", () => {
+  const page = runePlan(d, "Viktor", [], [], null, "Mid")!;
+  assert.equal(page.first[0].key, "ArcaneComet");
+  const owned = [d.items["6655"]];
+  const calc = (level: number, minutes: number, key?: string) => calculate(d.version,
+    d.champions.Viktor, key ? d.items[key] : undefined, { ...defaults, level }, false,
+    { owned, page, minutes, keystoneActive: true })!;
+  near(calc(11, 20).AP - calc(11, 0).AP, 24);
+  near(calc(11, 20, "3089").AP, (calc(11, 20).AP + 130) * 1.3);
+  near(calc(11, 20)["Ability Haste"] - calc(4, 20)["Ability Haste"], 10);
+  near(calc(1, 0)["Rune · proc · raw"], 15 + 0.05 * calc(1, 0).AP);
+  const attack = runePlan(d, "Xayah", [], [], null, "ADC")!;
+  const run = (legendStacks: number) => calculate(d.version, d.champions.Xayah, undefined,
+    defaults, false, { page: attack, legendStacks })!;
+  near(run(10)["Attack Speed · asas + stat"] - run(0)["Attack Speed · asas + stat"], 0.15 * 0.658);
+});
+
+test("Sett's recommended keystone can change with a second frontline and a duelling build", () => {
+  const enemies = ["DrMundo", "Graves", "Ahri", "Jhin", "Lux"];
+  const plan = (allies: string[]) => runePlan(d, "Sett", [], enemies, "DrMundo", "Top", ["3153"], allies)!;
+  assert.equal(plan(["Sejuani", "Karma", "Ziggs", "Soraka"]).first[0].key, "PressTheAttack");
+  assert.equal(plan(["Belveth", "Karma", "Ziggs", "Soraka"]).first[0].key, "Conqueror");
+});
+
+test("Overgrowth counts the shared inventory at 120 units and low HP affects only the Revitalize shield modifier", () => {
+  const page = runePlan(d, "Sett", ["Health"], ["Zac"], "Zac", "Top")!;
+  assert.ok(page.second.some(r => r.key === "Overgrowth"));
+  const calc = (units: number) => calculate(d.version, d.champions.Sett, d.items["3065"], defaults, false,
+    { owned: [d.items["6631"]], page, overgrowthUnits: units })!;
+  near(calc(119)["Maximum HP"], calc(0)["Maximum HP"] + 42);
+  near(calc(120)["Maximum HP"], (calc(0)["Maximum HP"] + 45) * 1.035);
+  const rev = runePlan(d, "Sett", ["Health"], ["Zac"], "Zac", "Top", [], ["Karma"])!;
+  const shield = (healthPercent: number) => calculate(d.version, d.champions.Sett, d.items["3065"],
+    defaults, false, { page: rev, healthPercent })!;
+  near(shield(39)["W · shield awal"], shield(40)["W · shield awal"] * 1.1);
+  near(shield(39)["W · tengah, true damage"], shield(40)["W · tengah, true damage"]);
+});

@@ -12,7 +12,7 @@ The app is built for Malaysian players first. The interface, matchup notes and b
 | Team analysis | Compare damage profiles, engage, peel and other strengths across 12 categories. See which threats to play around and how each team can approach a fight. |
 | Personal champion pool | Set your role and mastery for each pick. Open **Suggestion pick** to see the full role roster ranked by fit with both teams. The three tiers are **Sangat sesuai** (strong fit), **Sesuai** (viable) and **Kurang sesuai** (weaker fit). Champions outside your pool can rank first. Mastery and playstyle break ties in draft fit. Each suggestion explains how it fits the allies and opponents already picked. Switch to **Pool aku** to stick to your own champions. |
 | Builds and runes | Get a purchase order, boots, rune page, stat shards and summoner spells as soon as you select a supported champion. See why a choice fits, when to switch and how the advice changes with the draft. You can optionally select up to three playstyle preferences per champion. |
-| Item comparison | Compare two purchases at the same level against the same target. Change an assumption such as target magic resistance and see how it affects the abilities modelled for your champion. |
+| Item comparison | Each purchase inherits the completed items in the preceding slots, including alternatives you choose. Compare both items with the same rune page or compare two valid rune pages with the same item, level and target. Change an assumption such as target magic resistance and see how it affects the abilities modelled for your champion. |
 
 **Coverage depends on the dataset.** Detailed build and rune advice is available on **16.23.1** for **Twisted Fate, Sett, Viktor, Jhin, Miss Fortune and Xayah**. The bundled **16.24.1** snapshot adds newer roster and static data. Both snapshots work offline after setup. Draft scores reflect curated matchup judgments and should be read as guidance rather than win probabilities.
 
@@ -44,7 +44,7 @@ Open the local address printed in the terminal. Your draft, pool, mastery and pr
 1. For this walkthrough, use dataset **16.23.1**. You can check it under **Data & sumber → Patch untuk draft**.
 2. In the draft room, select **Mid** as your role. Search for **TF** and pick **Twisted Fate**. Click the opposing Mid slot and pick **Zed**.
 3. Open **Matchup** to see why spending Gold Card changes how safely you can face Zed. Open **Build & rune** for the recommended purchase order and rune page. Add enemy and allied picks to see how the teamfight advice develops.
-4. Select an item in the purchase order, choose an alternative and open **Banding stat & kiraan skill** (compare stats and ability calculations). Change the target’s magic resistance to compare the two purchases under the same conditions.
+4. Select the fourth item to compare purchases with the first three already equipped. Use **Banding rune** to test the suggested page against its alternative. For item details, open **Banding stat & kiraan skill** (compare stats and ability calculations). Change the target’s magic resistance to compare the two purchases under the same conditions.
 
 ## Development and project notes
 

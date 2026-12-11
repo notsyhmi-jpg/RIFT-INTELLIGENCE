@@ -89,6 +89,7 @@ export interface Profile {
   pool: { id: string; role: Role; mastery: Mastery }[];
   priorities: Record<string, Priority[]>;
   compact: boolean;
+  purchases?: { draft: string; slots: Record<number, string> };
 }
 export const VERIFIED = "16.23.1";
 export const plain = (html: string) =>

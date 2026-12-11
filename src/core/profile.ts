@@ -70,6 +70,14 @@ export function restore(raw: string | null, ids: Set<string>): Profile {
         p.priorities[id] = Array.from(
           new Set<Priority>(v.filter((x) => priorities.includes(x))),
         ).slice(0, 3);
+    if (typeof s.purchases?.draft === "string" && s.purchases.draft.length < 1024 &&
+        s.purchases.slots && typeof s.purchases.slots === "object") {
+      const slots: Record<number, string> = {};
+      for (const [group, item] of Object.entries(s.purchases.slots)) {
+        if (/^[0-5]$/.test(group) && typeof item === "string" && /^\d{4}$/.test(item)) slots[Number(group)] = item;
+      }
+      p.purchases = { draft: s.purchases.draft, slots };
+    }
     p.compact = s.compact === true;
     return p;
   } catch {

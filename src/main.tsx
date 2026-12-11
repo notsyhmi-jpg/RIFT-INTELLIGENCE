@@ -188,7 +188,7 @@ function App({
                 <button onClick={() => setConfirm(false)}>Batal</button>{" "}
                 <button
                   onClick={() => {
-                    setP({ ...p, picks: empty(), bans: [] });
+                    setP({ ...p, picks: empty(), bans: [], purchases: undefined });
                     setConfirm(false);
                     setSlot(mine);
                     setSwap(false);

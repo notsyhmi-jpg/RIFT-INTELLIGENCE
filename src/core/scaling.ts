@@ -1,5 +1,5 @@
 import { VERIFIED } from "../data/types.ts";
-import type { Champion, Item } from "../data/types.ts";
+import type { Champion, Item, Rune } from "../data/types.ts";
 import { deep } from "../data/intelligence.ts";
 import {
   afterResist,
@@ -29,32 +29,72 @@ const ratios: Record<string, number> = {
   MissFortune: 0.656,
   Xayah: 0.658,
 };
+export interface Loadout {
+  owned?: Item[];
+  page?: { first: Rune[]; second: Rune[]; shards: string[] } | null;
+  keystoneActive?: boolean;
+  minutes?: number;
+  healthPercent?: number;
+  overgrowthUnits?: number;
+  legendStacks?: number;
+}
 export function calculate(
   version: string,
   c: Champion,
   item: Item | undefined,
   a: Conditions,
   spellblade = false,
+  loadout: Loadout = {},
 ): Record<string, number> | null {
   if (version !== VERIFIED || !deep[c.id]) return null;
-  const s = itemStats(item),
-    stat = (key: string) => s[key] ?? 0;
+  const inventory = [...(loadout.owned ?? [])];
+  if (item) inventory.push(item);
+  const names = new Set(inventory.map(i => i.name));
+  const stats: Record<string, number> = {};
+  for (const piece of inventory) {
+    for (const [key, value] of Object.entries(itemStats(piece))) stats[key] = (stats[key] ?? 0) + value;
+  }
+  const stat = (key: string) => stats[key] ?? 0;
+  const page = loadout.page;
+  const runes = new Set([...(page?.first ?? []), ...(page?.second ?? [])].map(x => x.key));
+  const shards = page?.shards ?? [];
+  const active = loadout.keystoneActive ? page?.first[0]?.key : undefined;
+  const ranged = c.stats.attackrange >= 300;
+  const levelFraction = (a.level - 1) / 17;
+  const intervals = runes.has("GatheringStorm") ? Math.floor((loadout.minutes ?? 0) / 10) : 0;
+  const healthPercent = a.maxRetribution ? 0 : loadout.healthPercent ?? 100;
+  const force = shards.filter(x => x === "Adaptive Force +9").length * 9 +
+    intervals * (intervals + 1) * 4 +
+    (runes.has("AbsoluteFocus") && healthPercent > 70 ? 3 + 27 * levelFraction : 0) +
+    (active === "Conqueror" ? 12 * (1.8 + 2.2 * levelFraction) : 0);
+  const itemAD = stat("Attack Damage") + a.bonusAD, itemAP = stat("Ability Power") + a.ap;
+  const adaptiveAP = itemAP === itemAD ? ["TwistedFate", "Viktor"].includes(c.id) : itemAP > itemAD;
+  const shardHP = (shards.includes("Health +65") ? 65 : 0) + (shards.includes("Health Scaling +10–180") ? a.level * 10 : 0);
+  const baseHP = c.stats.hp + growth(a.level) * c.stats.hpperlevel;
+  const units = runes.has("Overgrowth") ? loadout.overgrowthUnits ?? 0 : 0;
+  const flatHP = a.hp + stat("Health") + shardHP + 3 * Math.floor(units / 8);
+  const hp = (baseHP + flatHP) * (units >= 120 ? 1.035 : 1);
+  const bonusHP = hp - baseHP;
+  const revitalize = runes.has("Revitalize") ? 1.05 * (healthPercent < 40 ? 1.1 : 1) : 1;
+  const received = names.has("Spirit Visage") ? 1.25 : 1;
   const g = growth(a.level),
     r = a.rank - 1,
     base = c.stats;
-  const hp = base.hp + g * base.hpperlevel + a.hp + stat("Health");
   const armor = base.armor + g * base.armorperlevel + stat("Armor"),
     mr = base.spellblock + g * base.spellblockperlevel + stat("Magic Resist");
   const ap =
-    (a.ap + stat("Ability Power")) *
-    (item?.name === "Rabadon's Deathcap" ? 1.3 : 1);
+    (itemAP + (adaptiveAP ? force : 0)) *
+    (names.has("Rabadon's Deathcap") ? 1.3 : 1);
   const baseAD = base.attackdamage + g * growthAD[c.id];
-  const as = a.bonusAS / 100 + stat("%Attack Speed"),
+  const as = a.bonusAS / 100 + stat("%Attack Speed") +
+    (shards.includes("Attack Speed +10%") ? 0.1 : 0) +
+    (runes.has("LegendAlacrity") ? 0.03 + 0.015 * (loadout.legendStacks ?? 0) : 0) +
+    (active === "LethalTempo" ? 6 * (ranged ? 0.04 : 0.06) : 0),
     crit = Math.min(1, a.crit / 100 + stat("%Critical Strike Chance")),
     critMult = 2 + stat("%Critical Strike Damage");
-  const isBloodmail = item?.name === "Overlord's Bloodmail";
-  const tyranny = isBloodmail ? tyrannyAD(a.hp + stat("Health")) : 0;
-  const rawAD = (baseAD + a.bonusAD + stat("Attack Damage") + tyranny) *
+  const isBloodmail = names.has("Overlord's Bloodmail");
+  const tyranny = isBloodmail ? tyrannyAD(bonusHP) : 0;
+  const rawAD = (baseAD + itemAD + (adaptiveAP ? 0 : force * 0.6) + tyranny) *
     (isBloodmail && a.maxRetribution ? 1.1 : 1);
   const jhinLevel =
     0.04 +
@@ -63,13 +103,22 @@ export function calculate(
     0.04 * Math.max(0, a.level - 11);
   const ad =
     c.id === "Jhin" ? rawAD * (1 + jhinLevel + 0.35 * crit + 0.3 * as) : rawAD;
-  const bonus = ad - baseAD,
-    spd = (base.movespeed + stat("Move Speed")) * (1 + stat("%Move Speed"));
+  const bonus = ad - baseAD;
+  const celerity = runes.has("Celerity");
+  const speed = (extraFlat = 0, extraPercent = 0) => {
+    const factor = celerity ? 1.07 : 1;
+    const percent = stat("%Move Speed") + (shards.includes("Move Speed +2.5%") ? 0.025 : 0) + extraPercent;
+    return (base.movespeed + (stat("Move Speed") + extraFlat) * factor) *
+      (1 + percent * factor + (celerity ? 0.01 : 0));
+  };
+  const spd = speed();
   const spell = c.spells[deep[c.id].spell],
     cd = spell.cooldown[r],
-    haste = a.haste + stat("Ability Haste");
+    haste = a.haste + stat("Ability Haste") + (shards.includes("Ability Haste +8") ? 8 : 0) +
+      (runes.has("Transcendence") ? (a.level >= 5 ? 5 : 0) + (a.level >= 8 ? 5 : 0) : 0);
   const rows: Record<string, number> = {};
-  const hit = (name: string, raw: number, type: "Physical" | "Magic") => {
+  const hit = (name: string, amount: number, type: "Physical" | "Magic", afterProc = true) => {
+    const raw = active === "PressTheAttack" && afterProc ? amount * 1.08 : amount;
     rows[name + " · raw"] = raw;
     rows[name + " · lepas " + (type === "Magic" ? "MR" : "armor")] =
       type === "Magic"
@@ -111,7 +160,7 @@ export function calculate(
     case "Sett": {
       const grit = (hp * 0.5 * a.grit) / 100;
       rows["Had Grit"] = hp * 0.5;
-      rows["W · shield awal"] = grit;
+      rows["W · shield awal"] = grit * received * revitalize;
       const w = 80 + 20 * r + grit * (0.25 + 0.0025 * bonus);
       rows["W · tengah, true damage"] = w;
       hit("W · tepi", w, "Physical");
@@ -128,8 +177,8 @@ export function calculate(
       hit("E · laser", 70 + 40 * r + 0.5 * ap, "Magic");
       if (a.evolved)
         hit("E · letupan kedua kena", 20 + 30 * r + 0.8 * ap, "Magic");
-      rows["Q · bahagian shield dari AP"] = 0.2 * ap;
-      rows["Q evolve · bahagian shield dari AP"] = 1.6 * 0.2 * ap;
+      rows["Q · bahagian shield dari AP"] = 0.2 * ap * received * revitalize;
+      rows["Q evolve · bahagian shield dari AP"] = 1.6 * 0.2 * ap * received * revitalize;
       hit("R · hit awal", 100 + 75 * (a.ultRank - 1) + 0.6 * ap, "Magic");
       hit(
         "R · satu tick susulan",
@@ -199,19 +248,19 @@ export function calculate(
       break;
     }
   }
-  if (item?.name === "Rapid Firecannon") {
+  if (names.has("Rapid Firecannon")) {
     hit("Energized · bonus satu hit", a.energized ? 40 : 0, "Magic");
     rows["Range satu auto"] =
       base.attackrange +
       (a.energized ? Math.min(150, base.attackrange * 0.35) : 0);
   } else rows["Range satu auto"] = base.attackrange;
-  if (item?.name === "Lich Bane")
+  if (names.has("Lich Bane"))
     hit(
       "Spellblade · satu proc",
       spellblade ? 0.75 * baseAD + 0.45 * ap : 0,
       "Magic",
     );
-  if (item?.name === "Blade of The Ruined King")
+  if (names.has("Blade of The Ruined King"))
     hit(
       "On-hit · HP semasa target",
       hpPortion(
@@ -222,12 +271,9 @@ export function calculate(
       ),
       "Physical",
     );
-  if (item?.name === "Youmuu's Ghostblade")
+  if (names.has("Youmuu's Ghostblade"))
     rows["MS di luar combat"] = softCap(
-      (base.movespeed +
-        stat("Move Speed") +
-        (base.attackrange >= 300 ? 10 : 20)) *
-        (1 + stat("%Move Speed")),
+      speed(ranged ? 10 : 20),
     );
   rows[spell.name + " · cooldown (s)"] = cooldown(cd, haste);
   rows["Maximum HP"] = hp;
@@ -235,7 +281,32 @@ export function calculate(
   rows["Magic Resistance"] = mr;
   rows["Effective HP · physical"] = effectiveHP(hp, armor);
   rows["Effective HP · magic"] = effectiveHP(hp, mr);
+  rows["Ability Haste"] = haste;
+  rows["Mana maksimum"] = base.mp + g * base.mpperlevel + stat("Mana");
+  rows["Life Steal (%)"] = stat("%Life Steal") * 100;
+  rows["Armor Penetration (%)"] = stat("%Armor Penetration") * 100;
+  rows["Magic Penetration (%)"] = stat("%Magic Penetration") * 100;
+  rows["Magic Penetration (flat)"] = stat("Magic Penetration");
+  rows["Lethality"] = stat("Lethality");
   rows["AP"] = ap;
+  if (active) {
+    const type = adaptiveAP ? "Magic" : "Physical";
+    const scaling = 0.1 * bonus + 0.05 * ap;
+    if (active === "Electrocute") hit("Rune · proc", 70 + 170 * levelFraction + scaling, type);
+    if (active === "ArcaneComet") hit("Rune · proc", 15 + 85 * levelFraction + scaling, type);
+    if (active === "DarkHarvest") hit("Rune · proc", a.currentHP < a.targetHP / 2 ? 30 + scaling : 0, type);
+    if (active === "PressTheAttack") {
+      hit("Rune · proc", 40 + 120 * levelFraction, type, false);
+      rows["Rune · amp damage susulan yang layak (%)"] = 8;
+    }
+    if (active === "Conqueror") rows["Rune · heal bagi 100 damage ke champion"] = (ranged ? 5 : 8) * received * revitalize;
+    if (active === "LethalTempo") hit("Rune · bonus on-attack", ((ranged ? 6 : 9) + (ranged ? 18 : 21) * levelFraction) *
+      (1 + as + base.attackspeedperlevel * g / 100), type);
+    if (active === "FleetFootwork")
+      rows["Rune · heal bila hit champion"] = (15 + 145 * growth(a.level) / 17 + scaling) * (ranged ? 0.6 : 1) * received * revitalize;
+    if (active === "PhaseRush" || active === "FleetFootwork")
+      rows["Rune · MS masa proc"] = softCap(speed(0, (active === "PhaseRush" ? 0.48 : 0.2) * (ranged ? 0.75 : 1)));
+  }
   rows["Total AD"] = ad;
   rows["Bonus AD"] = bonus;
   rows["Crit chance (%)"] = crit * 100;

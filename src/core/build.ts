@@ -63,16 +63,17 @@ export function build(
   friends: string[],
   role: Role,
   duo?: DuoLane,
+  purchases: Record<number, string> = {},
 ) {
   if (!plans[id] || d.version !== VERIFIED) return null;
   const opponents = [lane, duo?.enemy].filter((x): x is string => !!x);
   const tactics = poolPlan(id, d.champions, opponents, friends, foes, duo?.ally);
   const fight = tactics.find(tactic => tactic.phase === "Teamfight");
   const rules = itemRules(id, foes, lane, friends, d.champions, duo, tactics);
-  const slots: { choice: Choice; alternatives: Choice[]; fit: Priority[]; reasons: string[] }[] =
+  const slots: { group: number; choice: Choice; alternatives: Choice[]; fit: Priority[]; reasons: string[] }[] =
       [],
     used: string[] = [];
-  for (const options of plans[id]) {
+  for (const [group, options] of plans[id].entries()) {
     const pairIndex = options.indexOf(deadMansPlate);
     const priorHP = options.includes(bloodmail)
       ? used.reduce((sum, key) => sum + (itemStats(d.items[key]).Health ?? 0), 0)
@@ -97,9 +98,10 @@ export function build(
       });
     choices.sort((a, b) => b.value - a.value);
     if (!choices.length) continue;
-    const [best, ...rest] = choices;
+    const best = choices.find(x => x.c.id === purchases[group]) ?? choices[0];
+    const rest = choices.filter(x => x !== best);
     slots.push({
-      choice: best.c,
+      group, choice: best.c,
       fit: best.fit,
       reasons: best.reasons,
       alternatives: rest.map(({ c, reasons }) => id !== "Sett" && reasons.length
