@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import type { Champion, Dataset, Profile } from "../data/types.ts";
 import { plain, priorities, roles } from "../data/types.ts";
 import { damage, deep } from "../data/intelligence.ts";
+import { StarterBuild } from "./StarterBuild.tsx";
+import { starterBuild } from "../core/starterBuild.ts";
 import { build } from "../core/build.ts";
 import { runePlan } from "../core/runes.ts";
 import { runeEffect } from "../core/runeEffects.ts";
@@ -374,6 +376,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
   const alt =
     slot?.alternatives.find((x) => x.id === altId) ??
     (b?.settComparison?.slot === idx ? b.settComparison.other : slot?.alternatives[0]);
+  const kitBuild = b ? null : starterBuild(d, id, p.role, friends, foes, lane);
   const scout = basic(d, id, p.role, foes);
   const fight = b?.fight ?? basicDuty(d, id, p.role, friends, foes);
   const fightItems = b?.fight?.ids ?? [];
@@ -403,6 +406,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
           <h3>{c.name}</h3>
         </div>
       </div>
+      {kitBuild && <StarterBuild plan={kitBuild} d={d} local={local} />}
       {b && <div>
         <h4>Build untuk draft kau</h4>
         <small>{foes.length || friends.length
@@ -509,16 +513,13 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
             {scout.traits.join(" ")} {scout.weakness}
           </p>
           <p>{scout.lane}</p>
-          {scout.item && scout.rune && (
+          {!kitBuild && scout.item && scout.rune && (
             <p>
               Pilihan awal: {scout.item.name} ({scout.item.gold.total}g) dan{" "}
               {scout.rune.name}. {scout.why}
             </p>
           )}
-          <small>
-            Build penuh, rune page dan kiraan skill belum disemak untuk
-            champion atau patch ni.
-          </small>
+          <small>{kitBuild ? "Kiraan damage skill untuk setup ni belum tersedia." : "Build untuk patch ni belum disemak."}</small>
         </div>
       ) : (
         <>
