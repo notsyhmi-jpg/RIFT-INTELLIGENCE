@@ -458,9 +458,8 @@ function App({
                 </label>
                 {current.version !== verified.version && (
                   <p>
-                    Untuk build dan kiraan enam champion, guna{" "}
-                    {verified.version}. Data {current.version} tersedia untuk
-                    draft asas sementara formula patch tu disemak.
+                    Build ikut draft tersedia pada 16.23.1 dan 16.24.1.
+                    Untuk simulasi skill enam champion, pilih {verified.version}.
                   </p>
                 )}
                 <p>

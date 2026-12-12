@@ -1,7 +1,7 @@
 import { damage, has, lanes } from "../data/intelligence.ts";
 import { roles, VERIFIED } from "../data/types.ts";
 import type { Dataset, Role } from "../data/types.ts";
-import { available } from "./build.ts";
+import { available } from "./shop.ts";
 import { count } from "./draft.ts";
 // Conservative starter and keystone options only for reviewed play patterns.
 const poke = new Set(["Xerath", "Lux", "Ziggs", "Velkoz"]);

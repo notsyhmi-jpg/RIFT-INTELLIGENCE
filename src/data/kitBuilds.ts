@@ -1,3 +1,4 @@
+import type { Role } from "./types.ts";
 // Ordered purchases on the two bundled Summoner's Rift shops. A row groups kits
 // that can use the same opening and six-slot inventory, not a win-rate sample.
 export type BuildFamily = "fighter" | "tank" | "marksman" | "assassin" | "mage" | "enchanter";
@@ -49,4 +50,27 @@ route("TwistedFate", "mage", "1056", "6657 3158 3100 3094 3157 3089", "Rod of Ag
 route("Galio Swain", "mage", "1056", "6657 3111 4633 3157 3089 3135", "AP dan HP bantu tahan serangan balas bila kau masuk kawasan fight. Stasis bagi masa untuk kawan susul.");
 route("Kennen Vladimir", "mage", "1056", "3152 3020 4629 3089 3157 3135", "Rocketbelt bantu cari sudut untuk R. Haste dan gerakan bantu kau cari rotation seterusnya.");
 route("Volibear Udyr Shyvana", "fighter", "1055", "3078 3047 3161 3053 3742 3065", "Laluan bruiser untuk selang-selikan skill dengan auto. HP dan pertahanan bantu kau kekal dalam melee.");
-export function kitRoute(id: string) { return routes.get(id); }
+export function kitRoute(id: string, role: Role) {
+  const route = routes.get(id);
+  if (!route) return null;
+  const support = role === "Support";
+  let family = route.family;
+  let items = [...route.items];
+  if (support && (family === "tank" || ["Galio", "TahmKench", "Poppy", "Maokai"].includes(id))) {
+    family = "tank";
+    items = ["3190", "3111", "3109", "3050", "3075"];
+  } else if (support && ["Seraphine", "Karma", "Ivern"].includes(id)) {
+    family = "enchanter";
+    items = ["6620", "3158", "3107", "6617", "6616"];
+  } else if (support && id === "Pyke") {
+    items = ["3179", "3158", "3142", "3814", "3026"];
+  } else if (support && id === "Senna") {
+    items = ["3095", "3009", "3094", "3036", "3031"];
+  } else if (support && family === "mage") {
+    items = ["6653", "3020", "3116", "3157", "3135"];
+  } else if (support) {
+    items = items.slice(0, 5);
+  }
+  const start = support ? "3865" : role === "Jungle" ? "1103" : route.starter;
+  return { family, start, items, why: support ? undefined : route.why };
+}

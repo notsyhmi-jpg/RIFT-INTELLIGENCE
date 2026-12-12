@@ -2,13 +2,11 @@ import React, { useState } from "react";
 import type { Champion, Dataset, Profile } from "../data/types.ts";
 import { plain, priorities, roles } from "../data/types.ts";
 import { damage, deep } from "../data/intelligence.ts";
-import { StarterBuild } from "./StarterBuild.tsx";
-import { starterBuild } from "../core/starterBuild.ts";
+import { InventoryComparison } from "./InventoryComparison.tsx";
 import { build } from "../core/build.ts";
 import { runePlan } from "../core/runes.ts";
 import { runeEffect } from "../core/runeEffects.ts";
 import { matchup } from "../core/draft.ts";
-import { basic, basicDuty } from "../core/basic.ts";
 import { calculate } from "../core/scaling.ts";
 import { defaults, gain, componentValue, itemStats } from "../core/math.ts";
 import type { Conditions } from "../core/math.ts";
@@ -376,11 +374,12 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
   const alt =
     slot?.alternatives.find((x) => x.id === altId) ??
     (b?.settComparison?.slot === idx ? b.settComparison.other : slot?.alternatives[0]);
-  const kitBuild = b ? null : starterBuild(d, id, p.role, friends, foes, lane);
-  const scout = basic(d, id, p.role, foes);
-  const fight = b?.fight ?? basicDuty(d, id, p.role, friends, foes);
+  const job = b?.job;
+  const fight = b?.fight && b.fight.duty !== "Pelan asas ikut kit" ? b.fight : job;
+  const familiarity = p.pool.find(entry => entry.role === p.role && entry.id === id)?.mastery;
   const fightItems = b?.fight?.ids ?? [];
-  const fightSlot = fightItems.map(key => b?.slots.find(s => s.choice.id === key)).find(Boolean);
+  const fightIndex = b?.slots.findIndex(s => fightItems.includes(s.choice.id)) ?? -1;
+  const fightSlot = b?.slots[fightIndex];
   const fightAlternative = fightSlot?.alternatives.find(a => !fightItems.includes(a.id));
   const icon = (item: string, size = 32) => (
     <SpriteIcon
@@ -406,7 +405,6 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
           <h3>{c.name}</h3>
         </div>
       </div>
-      {kitBuild && <StarterBuild plan={kitBuild} d={d} local={local} />}
       {b && <div>
         <h4>Build untuk draft kau</h4>
         <small>{foes.length || friends.length
@@ -414,18 +412,23 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
           : "Ikut kit champion dulu. Build ikut berubah bila kau tambah pick."}
           {prefs.length > 0 && " Playstyle aktif · " + prefs.join(", ")}</small>
       </div>}
-      <section className="inset" aria-label="Tugas teamfight">
-        <small>Tugas teamfight{friends.length + foes.length < 9 ? " · draft separa" : ""}</small>
+      {job && fight && <section className="inset" aria-label="Tugas teamfight">
+        <small>Tugas kau sebagai {c.name}{friends.length + foes.length < 9 ? " · draft separa" : ""}</small>
         <h4>{fight.duty}</h4>
-        <p>{fight.why}</p>
-        {fightSlot && <p><b>{d.items[fightSlot.choice.id].name}</b> · {fightSlot.choice.why}</p>}
-        {"item" in fight && fight.item && <p>Item situasi · <b>{d.items[fight.item].name}</b></p>}
+        <p><b>{p.role === "Jungle" ? "Awal game" : "Lane"}</b> · {job.lanePlan}</p>
+        <p><b>Teamfight</b> · {fight.why} {fight === job || !r || familiarity !== "Main Champion" ? job.action : ""}</p>
+        {fightSlot && <p><b>{d.items[fightSlot.choice.id].name}</b> · {fightSlot.reasons.at(-1) ?? fightSlot.choice.why}</p>}
         {fightAlternative && <details>
           <summary>Banding dengan {d.items[fightAlternative.id].name}</summary>
           <p>{fightAlternative.why}</p>
+          <button className="link" onClick={() => {
+            setFocus(fightIndex);
+            setAlt(fightAlternative.id);
+            document.getElementById("build-item-detail")?.scrollIntoView({ block: "start" });
+          }}>Banding harga dan stat</button>
         </details>}
-        {fight.pivot && <p><b>Bila patut ubah?</b> {fight.pivot}</p>}
-      </section>
+        <p><b>Bila patut ubah?</b> {fight.pivot}</p>
+      </section>}
       {r && (
         <>
           <div className="inset">
@@ -507,20 +510,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
         </>
       )}
       {!b ? (
-        <div className="inset">
-          <h4>Profil asas · {scout.roles}</h4>
-          <p>
-            {scout.traits.join(" ")} {scout.weakness}
-          </p>
-          <p>{scout.lane}</p>
-          {!kitBuild && scout.item && scout.rune && (
-            <p>
-              Pilihan awal: {scout.item.name} ({scout.item.gold.total}g) dan{" "}
-              {scout.rune.name}. {scout.why}
-            </p>
-          )}
-          <small>{kitBuild ? "Kiraan damage skill untuk setup ni belum tersedia." : "Build untuk patch ni belum disemak."}</small>
-        </div>
+        <p>Build {c.name} belum disemak untuk patch ni. Pilih patch yang dah disemak dalam Data.</p>
       ) : (
         <>
           <div className="between">
@@ -536,6 +526,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
               </span>
             </div>
           )}
+          {b.notes.filter(note => note !== fightSlot?.reasons.at(-1)).map(note => <p key={note}>{note}</p>)}
           <div className="buildSteps">
             {b.slots.map((s, i) => (
               <button
@@ -548,7 +539,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
               >
                 {icon(s.choice.id, 36)}
                 <span>
-                  {i + 1}. {d.items[s.choice.id].name}
+                  {i + 1}. {d.items[s.choice.id].name} · {d.items[s.choice.id].gold.total}g
                 </span>
               </button>
             ))}
@@ -664,7 +655,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
                 harga komponen satu stat. Kiraan ni cuma ambil stat yang ada harga komponen sebagai rujukan.
               </p>
               <details>
-                <summary>Stat & passive rasmi</summary>
+                <summary>Stat & passive rasmi · English</summary>
                 <p lang="en">{plain(d.items[slot.choice.id].description)}</p>
               </details>
               {alt && (
@@ -682,7 +673,11 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
                       ))}
                     </select>
                   </label>
-                  <p>{alt.why}</p>
+                  <p><b>Bila pilih {d.items[alt.id].name}?</b> {alt.why}</p>
+                  <details>
+                    <summary>Stat & passive alternatif · English</summary>
+                    <p lang="en">{plain(d.items[alt.id].description)}</p>
+                  </details>
                   <button onClick={() => {
                     setP({ ...p, purchases: { draft, slots: { ...purchases, [slot.group]: alt.id } } });
                     setAlt("");
@@ -690,13 +685,14 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
                 </>
               )}
               {Object.keys(purchases).length > 0 && <button className="link" onClick={() => setP({ ...p, purchases: undefined })}>Kembali ke turutan cadangan</button>}
-              <Compare
+              {r ? <Compare
                 d={d}
                 c={c}
                 selected={slot.choice.id}
                 alternative={alt?.id}
                 owned={b.slots.slice(0, idx).map(s => s.choice.id)} page={r} otherPage={otherPage}
-              />
+              /> : <InventoryComparison d={d} selected={slot.choice.id} alternative={alt?.id}
+                owned={b.slots.slice(0, idx).map(s => s.choice.id)} />}
             </article>
           )}
           <small>
@@ -709,8 +705,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
       <details>
         <summary>Kit & panduan matchup</summary>
         <p>
-          {deep[id]?.kit ??
-            "Profil asas. Detail scaling dan interaksi item champion ni belum disahkan."}
+          {deep[id]?.kit ?? job?.action ?? "Kit champion ni belum disemak."}
         </p>
         {foes.length > 0 && id !== "Sett" && (
           <p>{matchup(id, foes, friends, lane, d.champions)[0]}</p>

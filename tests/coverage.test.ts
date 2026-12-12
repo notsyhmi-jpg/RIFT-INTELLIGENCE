@@ -32,7 +32,10 @@ test("current offline release is complete and cannot use another patch's formula
       calculate(bundled.version, bundled.champions.Sett, undefined, defaults),
       null,
     );
-    assert.equal(build(bundled, "TwistedFate", [], [], null, [], "Mid"), null);
+    const shop = build(bundled, "TwistedFate", [], [], null, [], "Mid");
+    assert.equal(shop?.slots.length, 6);
+    assert.equal(shop?.settComparison, null);
+    assert.equal(build({ ...bundled, version: "16.25.1" }, "TwistedFate", [], [], null, [], "Mid"), null);
     assert.equal(runePlan(bundled, "Viktor", [], [], null, "Mid"), null);
   }
   for (const c of Object.values(bundled.champions))

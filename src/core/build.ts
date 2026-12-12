@@ -1,59 +1,17 @@
-import { bloodmail, deadMansPlate, groups, plans } from "../data/items.ts";
+import { bloodmail, deadMansPlate, plans } from "../data/items.ts";
 import type { Choice } from "../data/items.ts";
 import { has } from "../data/intelligence.ts";
 import { VERIFIED } from "../data/types.ts";
-import type { Dataset, Item, Priority, Role } from "../data/types.ts";
+import type { Dataset, Priority, Role } from "../data/types.ts";
 import { count } from "./draft.ts";
 import { itemStats, componentValue, tyrannyAD } from "./math.ts";
 import { itemRules, supportFor } from "./composition.ts";
 import { poolPlan, type DuoLane } from "./poolPlan.ts";
-export const available = (i: Item | undefined, id: string) =>
-  !!(
-    i?.maps["11"] &&
-    i.gold.purchasable &&
-    i.inStore !== false &&
-    (!i.requiredChampion || i.requiredChampion === id) &&
-    !i.requiredAlly &&
-    !i.specialRecipe
-  );
-export const compatible = (ids: string[], id: string) =>
-  !ids.includes(id) &&
-  !groups.some((g) => g.includes(id) && ids.some((x) => g.includes(x)));
-const statNames: Record<Priority, string[]> = {
-  Damage: ["Attack Damage", "Ability Power", "%Critical Strike Chance"],
-  "Movement Speed": ["Move Speed", "%Move Speed"],
-  Health: ["Health"],
-  "Armor & Magic Resistance": ["Armor", "Magic Resist"],
-  "Ability Haste": ["Ability Haste"],
-  "Attack Speed": ["%Attack Speed"],
-  Sustain: ["%Life Steal", "%Base Health Regen"],
-  Penetration: [
-    "%Magic Penetration",
-    "Magic Penetration",
-    "%Armor Penetration",
-    "Lethality",
-  ],
-};
-export function evaluate(
-  item: Item,
-  choice: Choice,
-  priority: Priority[],
-  champ: string,
-  foes: string[],
-  lane: string | null,
-  friends: string[],
-  rules = itemRules(champ, foes, lane, friends, {}),
-) {
-  const stats = itemStats(item),
-    key = choice.id;
-  const fit = priority.filter((p) => statNames[p].some((s) => stats[s] > 0));
-  let score = fit.length * 3;
-  if (priority.includes("Sustain") && key === "6657") score += 3;
-  const matches = rules.filter(rule => rule.ids.includes(key));
-  for (const rule of matches) score += rule.weight;
-  if (key === "4629" && champ === "TwistedFate" && fit.length >= 2) score += 3;
-  return { score, fit, reasons: matches.map(rule => rule.why) };
-}
+import { available, compatible, evaluate } from "./shop.ts";
+export { available, compatible, evaluate } from "./shop.ts";
+import { starterBuild } from "./starterBuild.ts";
+import { planJob } from "./job.ts";
+
 export function build(
   d: Dataset,
   id: string,
@@ -65,7 +23,10 @@ export function build(
   duo?: DuoLane,
   purchases: Record<number, string> = {},
 ) {
-  if (!plans[id] || d.version !== VERIFIED) return null;
+  if (!d.champions[id]) return null;
+  if (!plans[id] || d.version !== VERIFIED)
+    return starterBuild(d, id, role, friends, foes, lane, priorities, duo, purchases);
+  const job = planJob(d, id, role, friends, foes, lane, duo);
   const opponents = [lane, duo?.enemy].filter((x): x is string => !!x);
   const tactics = poolPlan(id, d.champions, opponents, friends, foes, duo?.ally);
   const fight = tactics.find(tactic => tactic.phase === "Teamfight");
@@ -173,7 +134,7 @@ export function build(
     };
   }
   return {
-    slots: visibleSlots,
+    slots: visibleSlots, job, notes: role === "Support" ? ["Simpan satu slot untuk upgrade World Atlas."] : [],
     fight,
     settComparison,
     start: available(d.items[start], id) ? start : null,
