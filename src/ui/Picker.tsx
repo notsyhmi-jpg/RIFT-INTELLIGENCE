@@ -1,9 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { previewRole, suggestBan } from "../core/bans.ts";
+import { choose } from "../core/profile.ts";
 import { roles, mastery } from "../data/types.ts";
 import type { Role } from "../data/types.ts";
 import { search } from "../data/intelligence.ts";
 import type { PanelProps } from "./BuildPanel.tsx";
 import { Icon, SpriteIcon } from "./Icons.tsx";
+import "./banPreview.css";
 export function Picker({
   d,
   p,
@@ -20,6 +23,14 @@ export function Picker({
   const [q, query] = useState(""),
     [role, setRole] = useState<Role | "Semua">("Semua"),
     [show, filter] = useState("Semua");
+  const [hover, setHover] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  function cancelHover() { window.clearTimeout(timer.current); }
+  useEffect(() => {
+    setHover(null);
+    return cancelHover;
+  }, [slot, p.role, q, role, show, pool, d.version]);
+  const previewing = !pool && slot !== "ban" && slot < 5;
   let list = search(Object.values(d.champions), q, role);
   if (show === "Favorit") list = list.filter((c) => p.favorites.includes(c.id));
   if (show === "Terbaru")
@@ -28,6 +39,12 @@ export function Picker({
       .sort((a, b) => p.recent.indexOf(a.id) - p.recent.indexOf(b.id));
   if (show === "Pool")
     list = list.filter((c) => p.pool.some((x) => x.id === c.id));
+  const mine = p.picks[roles.indexOf(p.role)];
+  const candidate = previewing ? hover ?? (list.length === 1 ? list[0].id : null) : null;
+  const preview = candidate && !p.picks.includes(candidate) && !p.bans.includes(candidate) ? candidate : null;
+  const subject = preview ?? mine;
+  const lane = preview && typeof slot === "number" ? previewRole(preview, roles[slot]) : p.role;
+  const ban = !pool && subject ? suggestBan(d, p, subject, lane) : null;
   return (
     <section className="panel picker">
       <div className="panelTitle">
@@ -82,6 +99,26 @@ export function Picker({
             </button>
           ))}
         </div>
+        {!pool && p.bans.length < 10 && (previewing || mine) && (
+          <div className="banPreview" role="status" aria-live="polite" aria-atomic="true">
+            {ban && subject ? (
+              <>
+                <SpriteIcon image={d.champions[ban.target].image} version={d.version} localVersion={local} size={34} />
+                <div>
+                  <small>{d.champions[subject].name} · {lane} · {ban.specific ? "Matchup susah" : "Risiko ikut role"}</small>
+                  <p><b>{d.champions[ban.target].name}</b> · {ban.why}</p>
+                </div>
+                <button onClick={() => setP(choose(p, "ban", ban.target))} aria-label={"Ban " + d.champions[ban.target].name}>
+                  <Icon name="ban" size={14} /> Ban
+                </button>
+              </>
+            ) : (
+              <small><Icon name="ban" size={15} /> {subject
+                ? "Tiada suggestion ban lain untuk matchup ni."
+                : "Nak ban siapa? Hover atau cari champion kau untuk tengok matchup yang susah."}</small>
+            )}
+          </div>
+        )}
         <div className="portraits">
           {list.map((c) => {
             const locked = pool
@@ -95,6 +132,14 @@ export function Picker({
               >
                 <button
                   disabled={locked}
+                  onMouseEnter={() => {
+                    if (!previewing || locked) return;
+                    cancelHover();
+                    // Let the pointer cross other portraits on the way to the Ban button.
+                    timer.current = window.setTimeout(() => setHover(c.id), 180);
+                  }}
+                  onMouseLeave={cancelHover}
+                  onFocus={() => { cancelHover(); if (previewing) setHover(c.id); }}
                   onClick={() => {
                     onPick(c.id);
                     query("");

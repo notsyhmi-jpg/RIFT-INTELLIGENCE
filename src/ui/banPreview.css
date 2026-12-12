@@ -1,0 +1,31 @@
+.banPreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 94px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  background: #111922;
+  border: 1px solid #334150;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.banPreview small {
+  color: #a9bed0;
+  font-size: 12px;
+}
+.banPreview b { color: #edc67f; }
+.banPreview button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: #ffabab;
+  border-color: #6e464b;
+}
+.banPreview > small svg { vertical-align: middle; margin-right: 5px; }
+@media (max-width: 520px) {
+  .banPreview { min-height: 130px; padding: 8px; gap: 7px; }
+  .banPreview > .sprite { display: none; }
+  .banPreview button { padding: 6px; }
+}
