@@ -32,6 +32,7 @@ export function Analysis({
     d.champions,
   );
   const [scope, setScope] = useState<PickScope>("autofill");
+  const firstPick = p.picks.every(id => !id);
   const suggestions = tab === "Suggestion pick" ? advise(p, d.champions, scope) : [];
   function pickCard(s: (typeof suggestions)[number]) {
     return (
@@ -76,9 +77,12 @@ export function Analysis({
                 <button aria-pressed={scope === "autofill"} onClick={() => setScope("autofill")}>Autofill · semua pick {p.role}</button>
                 <button aria-pressed={scope === "pool"} onClick={() => setScope("pool")}>Pool aku</button>
               </div>
-              <p>{friends.length || a.enemy.ids.length
-                ? `Ikut ${friends.length} pick kawan dan ${a.enemy.ids.length} pick musuh. Pick paling ngam ada di atas.`
-                : "Belum ada pick lain. Buat masa ni, tengok role dan champion yang kau biasa main dulu."}</p>
+              {firstPick ? (
+                <p><b>First pick · {p.role}</b> · {suggestions.some(s => s.tier === "Sangat sesuai")
+                  ? "Yang atas sekali paling fleksibel bila matchup belum tahu. Masih boleh bantu team kalau awal game susah."
+                  : scope === "pool" ? "Cuba Autofill untuk tengok pilihan selamat di luar pool kau."
+                    : "Pilihan utama dah kena ban. Semak calon lain ikut playstyle kau."}</p>
+              ) : <p>Ikut {friends.length} pick kawan dan {a.enemy.ids.length} pick musuh. Pick paling ngam ada di atas.</p>}
               {pickTiers.map(tier => {
                 const picks = suggestions.filter(s => s.tier === tier);
                 if (!picks.length) return null;
@@ -101,7 +105,9 @@ export function Analysis({
                 : "Semua champion untuk role ni dah kena pick atau ban."}</p>}
               <details>
                 <summary>Macam mana ranking ni jalan?</summary>
-                <p>Sangat sesuai bila kit champion tu ada kelebihan yang jelas dalam draft ni. Sesuai kalau pick tu boleh jalan atau draft masih kosong. Kurang sesuai bila matchup yang susah lebih berat daripada apa yang pick tu tambah pada team.</p>
+                {firstPick
+                  ? <p>Untuk first pick, app utamakan champion yang boleh main selamat tanpa banyak bantuan, ada pilihan bila kena tekan dan masih berguna dalam teamfight. Bila ada pick, ranking terus ikut draft.</p>
+                  : <p>Sangat sesuai bila kit champion tu ada kelebihan yang jelas dalam draft ni. Kurang sesuai bila risiko matchup lebih berat daripada apa yang pick tu tambah pada team.</p>}
                 <p>Matchup dan combo team tentukan susunan dulu. Kalau seri, baru app tengok mastery dan playstyle kau. Champion luar pool pun boleh jadi pick nombor satu. Untuk bot lane, app kira dua-dua lawan. Ranking ni tak guna win rate.</p>
               </details>
             </>

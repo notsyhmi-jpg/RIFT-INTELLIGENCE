@@ -86,3 +86,5 @@ Shop records are keyed by item ID in `src/data/kitBuilds.ts`, `itemDecisions.ts`
 ## Kit-based item routes
 
 Reviewed 11 December 2026 on the bundled 16.23.1 and 16.24.1 Summoner’s Rift shops. Champion IDs and route assignments live in `src/data/kitBuilds.ts`. Purchase order is editorial guidance based on the kit, role and visible draft. Prices, names, restrictions and item effects come from the selected snapshot. No match sample or win-rate claim is involved. Ezreal uses records 3070, 3078 and 3004 for the Tear, Spellblade and Manamune route. [Riot shop 16.23.1](https://ddragon.leagueoflegends.com/cdn/16.23.1/data/en_US/item.json) · [Riot shop 16.24.1](https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/item.json) · [Mystic Shot on-hit interaction](https://wiki.leagueoflegends.com/en-us/Ezreal)
+
+Blind picks (12 December 2026). The ordered role lists in `src/data/blindPicks.ts` use the bundled 16.23.1 and 16.24.1 champion spell records above. Early safety, flexibility and usefulness from behind are editorial judgments. If bans leave fewer than three featured picks, the existing kit traits supply backup options. The first actual pick ends this ranking.

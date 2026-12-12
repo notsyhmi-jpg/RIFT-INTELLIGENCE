@@ -1,3 +1,4 @@
+import { blindPicks } from "../data/blindPicks.ts";
 import { autofillStarters, damage, deep, has, lanes } from "../data/intelligence.ts";
 import type { Trait } from "../data/intelligence.ts";
 import { mastery, roles } from "../data/types.ts";
@@ -284,8 +285,24 @@ export function advise(p: Profile, champs: Record<string, Champion>, scope: Pick
   const location = p.role === "Jungle" ? "bila bertembung di jungle" : "di lane";
 
   const starter = autofillStarters[p.role];
+  const opening = p.picks.every(id => !id) ? blindPicks[p.role] : [];
+  const needsBackup = opening.length > 0 && opening.filter(pick => !taken.has(pick.id)).length < 3;
   return candidates.filter(id => champs[id] && !taken.has(id)).map(id => {
     const notes: string[] = [];
+    const blindRank = opening.findIndex(pick => pick.id === id);
+    const blind = opening[blindRank];
+    if (blind) notes.push(blind.why, blind.risk);
+    if (!blind && needsBackup) {
+      if (has(id, "safe")) notes.push("Boleh selamatkan diri kalau lawan terus masuk.");
+      if (has(id, "wave")) notes.push("Boleh clear wave bila susah nak trade.");
+      if (has(id, "poke")) notes.push("Boleh tekan lawan dari jauh sebelum fight.");
+      if (has(id, "peel")) notes.push("Boleh jaga carry kalau lane tak menjadi.");
+      if (has(id, "front")) notes.push("Boleh tahan ruang di depan untuk kawan.");
+      if (has(id, "engage")) notes.push("Masih boleh buka fight walaupun kurang gold.");
+      if (has(id, "healing")) notes.push("Ada cara untuk pulihkan HP bila kena tekan.");
+      if (has(id, "catch")) notes.push("Masih boleh kunci satu target bila tertinggal gold.");
+    }
+    const backupFit = needsBackup && notes.length >= 2 ? Math.min(23, 18 + notes.length) : 0;
     let counter = 0, synergy = 0;
     if (divers.length) {
       if (has(id, "peel")) {
@@ -359,9 +376,10 @@ export function advise(p: Profile, champs: Record<string, Champion>, scope: Pick
     const matched = preferences.filter(pref => fits[pref]);
     const style = preferences.length ? matched.length / preferences.length : 0;
     if (matched.length) notes.push("Sesuai dengan playstyle kau · " + matched.join(", ") + ".");
-    if (scope === "autofill" && id === starter.id) notes.push(starter.plan);
+    if (!blind && scope === "autofill" && id === starter.id) notes.push(starter.plan);
     if (!notes.length) notes.push("Boleh main " + p.role + ". Setakat ni belum nampak combo atau matchup yang menonjol untuk pick ni.");
-    const draftFit = pickWeights.counter * Math.min(1, counter) + pickWeights.ally * Math.min(1, synergy);
+    const draftFit = blind ? 24 + opening.length - blindRank
+      : backupFit || pickWeights.counter * Math.min(1, counter) + pickWeights.ally * Math.min(1, synergy);
     const score = draftFit + pickWeights.mastery * comfort + pickWeights.style * style;
     let tier: PickTier = "Sesuai";
     if (draftFit < 0) tier = "Kurang sesuai";

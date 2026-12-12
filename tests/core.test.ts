@@ -673,6 +673,31 @@ test("Sett weighs sole frontline duty against a health-stacking enemy jungler", 
   assert.equal(draft(["Belveth", "Karma", "Soraka"])[0].choice.id, "3153");
 });
 
+test("empty boards offer safe picks across roles, adapt to bans and retire blind rankings on the first pick", () => {
+  const p = fresh();
+  const first = { Top: "Gragas", Jungle: "JarvanIV", Mid: "Ahri", ADC: "Ezreal", Support: "Karma" };
+  for (const role of Object.keys(first) as Role[]) {
+    p.role = role;
+    p.picks = empty();
+    p.bans = [];
+    const list = () => advise(p, d.champions, "autofill");
+    const picks = list();
+    assert.equal(picks[0].id, first[role]);
+    assert.equal(picks[0].mastery, "Luar pool kau");
+    assert.ok(picks.slice(0, 3).every(x => x.tier === "Sangat sesuai" && x.notes.length >= 2));
+    p.bans = [picks[0].id];
+    assert.equal(list()[0].id, picks[1].id);
+    p.bans = picks.slice(0, 5).map(x => x.id);
+    assert.ok(list().every(x => !p.bans.includes(x.id)));
+    assert.equal(list()[0].tier, "Sangat sesuai");
+    p.bans = [];
+    p.picks[5] = "Garen";
+    assert.ok(!list().find(x => x.id === first[role])!.notes.includes(picks[0].notes[0]));
+    p.picks = empty();
+    assert.equal(list()[0].id, first[role]);
+  }
+});
+
 test("draft fit ranks an out-of-pool ADC over a main and orders the three tiers", () => {
   const p = fresh();
   p.role = "ADC";
@@ -689,9 +714,10 @@ test("draft fit ranks an out-of-pool ADC over a main and orders the three tiers"
   p.bans.push(picks[0].id);
   assert.ok(!advise(p, d.champions, "autofill").some(x => x.id === p.bans[0]));
   p.picks = empty();
-  const neutral = advise(p, d.champions, "autofill");
-  assert.ok(neutral.every(x => x.tier === "Sesuai"));
-  assert.equal(neutral[0].id, "Jhin");
+  const opening = advise(p, d.champions, "autofill");
+  assert.equal(opening[0].tier, "Sangat sesuai");
+  assert.equal(opening[0].mastery, "Luar pool kau");
+  assert.equal(opening.find(x => x.id === "Jhin")!.tier, "Sesuai");
 });
 
 test("slot four keeps the first three purchases on both sides and accounts for Visage shield exactly once", () => {
