@@ -281,6 +281,15 @@ export function calculate(
   rows["Magic Resistance"] = mr;
   rows["Effective HP · physical"] = effectiveHP(hp, armor);
   rows["Effective HP · magic"] = effectiveHP(hp, mr);
+  if (names.has("Jak'Sho, The Protean")) {
+    // Voidborn Resilience multiplies bonus resistances, never the champion's level stats.
+    const activeArmor = armor + stat("Armor") * 0.3;
+    const activeMR = mr + stat("Magic Resist") * 0.3;
+    rows["Jak'Sho · armor selepas 5s"] = activeArmor;
+    rows["Jak'Sho · MR selepas 5s"] = activeMR;
+    rows["Jak'Sho · Effective HP physical selepas 5s"] = effectiveHP(hp, activeArmor);
+    rows["Jak'Sho · Effective HP magic selepas 5s"] = effectiveHP(hp, activeMR);
+  }
   rows["Ability Haste"] = haste;
   rows["Mana maksimum"] = base.mp + g * base.mpperlevel + stat("Mana");
   rows["Life Steal (%)"] = stat("%Life Steal") * 100;

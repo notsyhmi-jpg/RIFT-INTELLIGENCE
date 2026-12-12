@@ -67,7 +67,9 @@ export function planJob(d: Dataset, id: string, role: Role, friends: string[], f
   if (duo?.ally) lanePlan += has(duo.ally, "engage") || has(duo.ally, "catch")
     ? ` Susul bila CC ${name([duo.ally])} kena.` : ` Kekal dalam range ${name([duo.ally])} supaya korang boleh balas sama-sama.`;
 
-  const canFront = has(id, "front") || (kit.job === "engage" && d.champions[id].tags.includes("Fighter"));
+  const canFront = has(id, "front") || kit.job === "bruiser" || kit.job === "anchor" ||
+    (kit.job === "engage" && d.champions[id].tags.includes("Fighter")) ||
+    ["Jax", "Camille", "Trundle", "Vi", "Kayn", "Gragas", "Sylas"].includes(id);
   const solo = friends.length === 4 && canFront && !friends.some(x => has(x, "front"));
   const protect = allies.length && threats.length && (has(id, "peel") || kit.job === "guard" ||
     (role === "Support" && has(id, "engage")));

@@ -826,3 +826,15 @@ test("Overgrowth counts the shared inventory at 120 units and low HP affects onl
   near(shield(39)["W · shield awal"], shield(40)["W · shield awal"] * 1.1);
   near(shield(39)["W · tengah, true damage"], shield(40)["W · tengah, true damage"]);
 });
+
+test("Jak'Sho separates ongoing combat from base resistances and includes prior items once", () => {
+  const owned = [d.items["3047"], d.items["3065"]];
+  const before = calculate(d.version, d.champions.Sett, undefined, defaults, false, { owned })!;
+  const after = calculate(d.version, d.champions.Sett, d.items["6665"], defaults, false, { owned })!;
+  near(after.Armor - before.Armor, 45);
+  near(after["Magic Resistance"] - before["Magic Resistance"], 45);
+  near(after["Jak'Sho · armor selepas 5s"] - after.Armor, (25 + 45) * 0.3);
+  near(after["Jak'Sho · MR selepas 5s"] - after["Magic Resistance"], (50 + 45) * 0.3);
+  near(after["Jak'Sho · Effective HP magic selepas 5s"], effectiveHP(after["Maximum HP"], after["Jak'Sho · MR selepas 5s"]));
+  assert.equal(before["Jak'Sho · armor selepas 5s"], undefined);
+});

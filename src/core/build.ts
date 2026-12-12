@@ -11,6 +11,11 @@ import { available, compatible, evaluate } from "./shop.ts";
 export { available, compatible, evaluate } from "./shop.ts";
 import { starterBuild } from "./starterBuild.ts";
 import { planJob } from "./job.ts";
+import { fighterDefense, tankOptions } from "./fighterDefense.ts";
+
+// Keep the existing timing of Visage, Dead Man's Plate and Thornmail.
+const settItems = new Set(plans.Sett.flat().map(choice => choice.id));
+const newTankOptions = tankOptions.filter(choice => !settItems.has(choice.id));
 
 export function build(
   d: Dataset,
@@ -34,7 +39,12 @@ export function build(
   const slots: { group: number; choice: Choice; alternatives: Choice[]; fit: Priority[]; reasons: string[] }[] =
       [],
     used: string[] = [];
-  for (const [group, options] of plans[id].entries()) {
+  for (const [group, baseOptions] of plans[id].entries()) {
+    const defense = id === "Sett" && group >= 2 ? fighterDefense(d, id, foes, job.solo, used) : null;
+    const candidates = group === 2 ? newTankOptions : tankOptions;
+    const options = defense
+      ? [...baseOptions, ...candidates.filter(tank => !baseOptions.some(c => c.id === tank.id))]
+      : baseOptions;
     const pairIndex = options.indexOf(deadMansPlate);
     const priorHP = options.includes(bloodmail)
       ? used.reduce((sum, key) => sum + (itemStats(d.items[key]).Health ?? 0), 0)
@@ -45,14 +55,17 @@ export function build(
       .map(({ c, index }, eligibleIndex) => {
         const item = d.items[c.id],
           e = evaluate(item, c, priorities, id, foes, lane, friends, rules);
+        const tank = defense?.(c.id);
+        const extra = index >= baseOptions.length;
+        const rank = extra ? baseOptions.length : pairIndex >= 0 ? index : eligibleIndex;
         return {
           c,
           fit: e.fit,
-          reasons: e.reasons,
+          reasons: tank?.why ? [...e.reasons, tank.why] : e.reasons,
           value:
-            e.score +
+            e.score + (tank?.score ?? 0) - (extra ? 8 : 0) +
             5 -
-            (pairIndex >= 0 ? index : eligibleIndex) * 2 +
+            rank * 2 +
             (c === bloodmail ? Math.min(8, tyrannyAD(priorHP) / 5) : 0) +
             Math.min(1.5, componentValue(item, d.items) / item.gold.total),
         };
@@ -65,7 +78,7 @@ export function build(
       group, choice: best.c,
       fit: best.fit,
       reasons: best.reasons,
-      alternatives: rest.map(({ c, reasons }) => id !== "Sett" && reasons.length
+      alternatives: rest.map(({ c, reasons }) => (id !== "Sett" || !baseOptions.includes(c)) && reasons.length
         ? { ...c, why: [c.why, ...reasons].join(" ") }
         : c),
     });
@@ -133,9 +146,12 @@ export function build(
         : "Dahulukan Overlord's Bloodmail kalau kau dah boleh tahan damage physical dan kerap ada peluang kena W tengah masa jaga carry atau ikut CC kawan.",
     };
   }
+  const defenseSlot = job.solo && id === "Sett"
+    ? visibleSlots.find(s => newTankOptions.some(item => item.id === s.choice.id) && s.reasons.length)
+    : undefined;
   return {
     slots: visibleSlots, job, notes: role === "Support" ? ["Simpan satu slot untuk upgrade World Atlas."] : [],
-    fight,
+    fight: defenseSlot ? { duty: job.duty, why: job.why, pivot: job.pivot, ids: [defenseSlot.choice.id] } : fight,
     settComparison,
     start: available(d.items[start], id) ? start : null,
   };

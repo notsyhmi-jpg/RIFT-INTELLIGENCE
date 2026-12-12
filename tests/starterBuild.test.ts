@@ -84,4 +84,32 @@ for (const file of ["16.23.1/snapshot.json", "snapshot.json"]) {
     assert.equal(swapped.filter(s => ["6694", "3036"].includes(s.choice.id)).length, 1);
     assert.deepEqual(path({}).map(s => s.choice.id), ["3078", "3158", "3004", "3161", "6694", "3026"]);
   });
+  test(d.version + " fighters adapt to frontline cover, sustained mixed damage and specialist threats", () => {
+    const friends = ["Belveth", "Karma", "Ziggs", "Soraka"];
+    const mixed = ["Gnar", "Zac", "Lux", "Caitlyn", "Blitzcrank"];
+    const plan = (id: string, allies = friends, enemies = mixed, purchases = {}) =>
+      build(d, id, [], enemies, enemies[0], allies, "Top", undefined, purchases)!;
+    for (const id of ["Sett", "Darius", "Aatrox", "Mordekaiser"]) {
+      const solo = plan(id);
+      const index = solo.slots.findIndex(s => s.choice.id === "6665");
+      assert.ok(index >= 3, id);
+      assert.match(solo.slots[index].reasons.join(" "), /frontline.*5 saat/);
+      assert.ok(solo.fight?.ids.includes("6665"));
+      const covered = plan(id, ["Ornn", ...friends.slice(1)]);
+      assert.ok(!covered.slots.some(s => s.choice.id === "6665"));
+      const option = covered.slots.find(s => s.alternatives.some(x => x.id === "6665"))!;
+      assert.ok(option);
+      const changed = plan(id, ["Ornn", ...friends.slice(1)], mixed, { [option.group]: "6665" });
+      assert.equal(changed.slots.filter(s => s.choice.id === "6665").length, 1);
+      assert.equal(plan(id, friends.slice(0, 3)).job.solo, false);
+    }
+    const physical = plan("Sett", friends, ["Darius", "Graves", "Zed", "Caitlyn", "Jinx"]);
+    assert.ok(physical.slots.some(s => s.choice.id === "3143"));
+    const magic = plan("Sett", friends, ["Mordekaiser", "Lillia", "Syndra", "Ahri", "Brand"]);
+    assert.ok(magic.slots.some(s => ["4401", "2504"].includes(s.choice.id)));
+    const burst = plan("Sett", friends, ["Zed", "Khazix", "Leblanc", "Ezreal", "Janna"]);
+    for (const matchup of [physical, magic, burst]) {
+      assert.ok(matchup.slots.every(s => s.choice.id !== "6665"));
+    }
+  });
 }

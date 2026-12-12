@@ -8,6 +8,7 @@ import { planJob } from "./job.ts";
 import { itemRules, pickNames, supportFor } from "./composition.ts";
 import type { DuoLane } from "./poolPlan.ts";
 import { itemStats } from "./math.ts";
+import { fighterDefense, tankOptions } from "./fighterDefense.ts";
 
 // Opening alternatives must still let the champion farm or perform their role.
 // Delay resistance/penetration pivots until the core is online.
@@ -35,6 +36,8 @@ export function starterBuild(d: Dataset, id: string, role: Role, friends: string
   const job = planJob(d, id, role, friends, foes, lane, duo);
   const { family, items: base } = route;
   const supportTank = role === "Support" && family === "tank";
+  const fighter = family === "fighter" || (family === "mage" &&
+    ["Diana", "Gragas", "Gwen", "Lillia", "Mordekaiser", "Rumble", "Singed", "Sylas"].includes(id));
   const front = family === "fighter" || family === "tank";
   const name = (ids: string[]) => pickNames(ids, d.champions);
   const rules = itemRules(id, foes, lane, friends, d.champions, duo);
@@ -110,8 +113,9 @@ export function starterBuild(d: Dataset, id: string, role: Role, friends: string
   for (let group = 0; group < base.length; group++) {
     const allowed = (key: string) => available(d.items[key], id) && compatible(items, key);
     const remaining = core.filter(allowed);
+    const tankScore = fighter && group >= 2 ? fighterDefense(d, id, foes, job.solo, items) : null;
     const candidates = group === 0 ? [base[0], ...first] : group === 1 ? boots
-      : [...remaining, ...flex, signature];
+      : [...remaining, ...flex, signature, ...(tankScore ? tankOptions.map(t => t.id) : [])];
     const opening = group === 0;
     const preferred = group <= 1 ? base[group] : remaining[0];
     const choices = [...new Set(candidates)].filter(allowed).map(key => {
@@ -123,6 +127,12 @@ export function starterBuild(d: Dataset, id: string, role: Role, friends: string
       const position = remaining.indexOf(key);
       let value = score + (key === preferred ? (opening ? 12 : 8) : 0);
       if (group >= 2 && position >= 0) value += Math.max(1, 5 - 2 * position);
+      if (tankScore) {
+        const tank = tankScore(key);
+        value += tank.score;
+        if (tank.why) reasons.push(tank.why);
+        if (position < 0 && !flex.includes(key) && key !== signature) value -= job.solo ? 6 : 22;
+      }
       // One diver alone shouldn't replace haste/AS boots or consume every damage slot.
       if (group === 1 && key === preferred && !front) value += 4;
       if (group >= 2 && defense.includes(key) && items.some(k => defense.includes(k))) {
@@ -170,7 +180,11 @@ export function starterBuild(d: Dataset, id: string, role: Role, friends: string
     notes.push("Q boleh aktifkan Spellblade dari jauh. Bila Tear cukup stack, Manamune bertukar jadi Muramana.");
   } else if (route.why && base.every((key, i) => items[i] === key)) notes.push(route.why);
   if (slots.some(s => s.reasons.includes(divePivot))) notes.push(divePivot);
-  const decision = slots.find(s => s.reasons.includes(divePivot)) ??
+  const frontlineSlot = fighter && job.solo
+    ? slots.find(s => s.choice.id === "6665") ??
+      slots.find(s => tankOptions.some(item => item.id === s.choice.id) && s.reasons.length)
+    : undefined;
+  const decision = frontlineSlot ?? slots.find(s => s.reasons.includes(divePivot)) ??
     slots.find(s => s.choice.id === signature && job.triggerWhy) ??
     slots.find(s => s.group !== 1 && s.reasons.length && s.choice.id !== base[s.group]) ??
     slots.find(s => s.group !== 1 && s.reasons.length) ?? slots[0];
