@@ -11,7 +11,7 @@ import { calculate } from "../core/scaling.ts";
 import { defaults, gain, componentValue, itemStats } from "../core/math.ts";
 import type { Conditions } from "../core/math.ts";
 import { togglePriority } from "../core/profile.ts";
-import { SpriteIcon } from "./Icons.tsx";
+import { Icon, SpriteIcon } from "./Icons.tsx";
 export type PanelProps = {
   d: Dataset;
   p: Profile;
@@ -340,7 +340,8 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
   const id = p.picks[roles.indexOf(p.role)],
     c = id ? d.champions[id] : null;
   const [focus, setFocus] = useState(0),
-    [altId, setAlt] = useState("");
+    [altId, setAlt] = useState(""),
+    [preview, setPreview] = useState<string | null>(null);
   if (!id || !c)
     return (
       <p className="empty">
@@ -371,9 +372,26 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
     otherPage = r?.alt ? runePlan(d, id, prefs, foes, lane, p.role, b?.slots.map(s => s.choice.id), friends, duo, true) : null,
     idx = Math.min(focus, (b?.slots.length ?? 1) - 1),
     slot = b?.slots[idx];
-  const alt =
-    slot?.alternatives.find((x) => x.id === altId) ??
-    (b?.settComparison?.slot === idx ? b.settComparison.other : slot?.alternatives[0]);
+  const alternativeFor = (index: number) => {
+    const options = b?.slots[index]?.alternatives;
+    if (!options?.length) return;
+    const selected = index === idx && altId ? options.find(x => x.id === altId) : undefined;
+    const preferred = b?.settComparison?.slot === index ? b.settComparison.other : undefined;
+    return selected ?? preferred ?? options[0];
+  };
+  const alt = alternativeFor(idx);
+  const previewOpen = preview === draft + ":" + idx;
+  const pivot = id === "Sett" && slot && idx < 2 ? settPivot[slot.choice.id] : undefined;
+  function closePreview() {
+    setPreview(null);
+    document.querySelector<HTMLButtonElement>(".altItem[aria-expanded=true]")?.focus();
+  }
+  function applyAlternative() {
+    if (!slot || !alt) return;
+    setP({ ...p, purchases: { draft, slots: { ...purchases, [slot.group]: alt.id } } });
+    setAlt("");
+    setPreview(null);
+  }
   const job = b?.job;
   const fight = b?.fight && b.fight.duty !== "Pelan asas ikut kit" ? b.fight : job;
   const familiarity = p.pool.find(entry => entry.role === p.role && entry.id === id)?.mastery;
@@ -528,22 +546,70 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
           )}
           {b.notes.filter(note => note !== fightSlot?.reasons.at(-1)).map(note => <p key={note}>{note}</p>)}
           <div className="buildSteps">
-            {b.slots.map((s, i) => (
-              <button
-                key={s.choice.id}
-                aria-pressed={idx === i}
-                onClick={() => {
-                  setFocus(i);
-                  setAlt("");
-                }}
-              >
-                {icon(s.choice.id, 36)}
-                <span>
-                  {i + 1}. {d.items[s.choice.id].name} · {d.items[s.choice.id].gold.total}g
-                </span>
-              </button>
-            ))}
+            {b.slots.map((s, i) => {
+              const other = alternativeFor(i);
+              const open = previewOpen && idx === i;
+              const title = other && `Alternatif untuk ${d.items[s.choice.id].name} · ${d.items[other.id].name}`;
+              return (
+                <div className="buildStep" key={s.group}>
+                  <button
+                    className="mainItem"
+                    aria-pressed={idx === i}
+                    onClick={() => {
+                      setPreview(null);
+                      setFocus(i);
+                      setAlt("");
+                    }}
+                  >
+                    {icon(s.choice.id, 36)}
+                    <span>{i + 1}. {d.items[s.choice.id].name} · {d.items[s.choice.id].gold.total}g</span>
+                  </button>
+                  {other && (
+                    <button className="altItem" title={title} aria-label={title}
+                      aria-expanded={open} aria-controls={open ? "item-preview" : undefined}
+                      onClick={() => {
+                        setFocus(i);
+                        setAlt(other.id);
+                        setPreview(open ? null : draft + ":" + i);
+                      }}>
+                      {icon(other.id, 21)}
+                      <Icon name="swap" size={13} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
+          {previewOpen && slot && alt && (
+            <section className="inset itemPreview" id="item-preview" aria-label="Pilihan item"
+              key={idx} onKeyDown={e => {
+                if (e.key === "Escape") closePreview();
+              }}>
+              <div className="between">
+                <h4>Alternatif untuk {d.items[slot.choice.id].name}</h4>
+                <button className="link" aria-label="Tutup alternatif" onClick={closePreview}>
+                  <Icon name="cross" />
+                </button>
+              </div>
+              <div className="row">
+                {icon(alt.id, 30)}
+                <select autoFocus aria-label="Pilih item alternatif" value={alt.id} onChange={e => setAlt(e.target.value)}>
+                  {slot.alternatives.map(x => (
+                    <option key={x.id} value={x.id}>{d.items[x.id].name} · {d.items[x.id].gold.total}g</option>
+                  ))}
+                </select>
+              </div>
+              <p>{b.settComparison?.slot === idx && b.settComparison.other.id === alt.id
+                ? b.settComparison.switchWhen
+                : pivot?.other === alt.id ? `Pilih ${d.items[alt.id].name} ${pivot.when}` : alt.why}</p>
+              <div className="row">
+                <button onClick={applyAlternative}>Guna {d.items[alt.id].name}</button>
+                <button className="link" onClick={() => {
+                  document.querySelector<HTMLSelectElement>("#build-item-detail select")?.focus();
+                }}>Banding stat</button>
+              </div>
+            </section>
+          )}
           <div className="draftReasons">
             <h4>Kenapa beli ikut turutan ni?</h4>
             <ul>
@@ -678,10 +744,7 @@ export function BuildPanel({ d, p, setP, local }: PanelProps) {
                     <summary>Stat & passive alternatif · English</summary>
                     <p lang="en">{plain(d.items[alt.id].description)}</p>
                   </details>
-                  <button onClick={() => {
-                    setP({ ...p, purchases: { draft, slots: { ...purchases, [slot.group]: alt.id } } });
-                    setAlt("");
-                  }}>Guna {d.items[alt.id].name} dalam turutan beli</button>
+                  <button onClick={applyAlternative}>Guna {d.items[alt.id].name} dalam turutan beli</button>
                 </>
               )}
               {Object.keys(purchases).length > 0 && <button className="link" onClick={() => setP({ ...p, purchases: undefined })}>Kembali ke turutan cadangan</button>}
