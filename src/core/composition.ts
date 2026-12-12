@@ -10,9 +10,35 @@ export const supportFor = (friends: string[]) => friends.filter(id => protectors
 export const pickNames = (ids: string[], roster: Record<string, Champion>) =>
   ids.slice(0, 2).map(id => roster[id]?.name ?? id).join(" dan ");
 
+// A shield the champion could receive is not necessarily repeatable frontline support.
+const sustainAllies = new Set(["Karma", "Soraka", "Sona", "Taric"]);
+const lowMagicPressure = new Set("Alistar Blitzcrank Ivern Janna Leona Lulu Milio Nami Nautilus Rakan Rell Renata Sona Soraka Yuumi Zilean".split(" "));
+const selfSustain = new Set("Aatrox Briar Darius DrMundo Illaoi Kayn Maokai Mordekaiser Nunu Olaf Renekton Swain Sylas Trundle Udyr Volibear Warwick Zaahen Zac".split(" "));
+export function visagePlan(champ: string, friends: string[], foes: string[], roster: Record<string, Champion>) {
+  const allies = friends.filter(id => sustainAllies.has(id));
+  const magic = foes.filter(id => has(id, "magic") && !lowMagicPressure.has(id));
+  const reject = (why: string) => ({ recommended: false, rush: false, why });
+  if (magic.length < 2)
+    return reject("Belum nampak cukup ancaman magic untuk utamakan Spirit Visage.");
+  if (allies.length) {
+    const why = "MR bantu tahan " + pickNames(magic, roster) + ". Spirit Visage kuatkan " +
+      (champ === "Sett" ? "shield W kau dan " : "") +
+      "heal atau shield daripada " + pickNames(allies, roster) + " kalau kau kerap dapat bantuan masa fight.";
+    return { recommended: true, rush: true, why };
+  }
+  if (selfSustain.has(champ))
+    return { recommended: true, rush: false, why: "MR bantu tahan " + pickNames(magic, roster) +
+      ". Spirit Visage berbaloi kalau kau sempat guna sustain sendiri dalam fight panjang." };
+  const reason = friends.includes("Lux") ? "W Lux kena lalu dekat kau untuk bagi shield."
+    : friends.includes("Janna") ? "E Janna ada cooldown dan dia mungkin perlu shield carry."
+    : "Belum nampak sumber heal atau shield yang konsisten untuk kau.";
+  return reject(reason + " Simpan Spirit Visage sebagai alternatif kalau kau kerap dapat heal atau shield.");
+}
+
 type ItemRule = { ids: string[]; weight: number; why: string };
 export function itemRules(champ: string, foes: string[], lane: string | null, friends: string[], roster: Record<string, Champion>, duo?: DuoLane,
-  tactics = poolPlan(champ, roster, [lane, duo?.enemy].filter((x): x is string => !!x), friends, foes, duo?.ally)) {
+  tactics = poolPlan(champ, roster, [lane, duo?.enemy].filter((x): x is string => !!x), friends, foes, duo?.ally),
+  visage = visagePlan(champ, friends, foes, roster)) {
   const rules: ItemRule[] = [];
   const add = (ids: string[], weight: number, why: string) => rules.push({ ids, weight, why });
   const names = (ids: string[]) => pickNames(ids, roster);
@@ -28,13 +54,12 @@ export function itemRules(champ: string, foes: string[], lane: string | null, fr
   const physical = friends.filter(id => has(id, "physical"));
   const setup = friends.filter(id => has(id, "aoeCC"));
   const cover = friends.filter(id => has(id, "front") || has(id, "peel"));
+  add(["3065"], visage.rush ? (champ === "Sett" ? 8 : 10) : 0, visage.why);
   if (magicLane || magic.length >= 3) {
     const threats = magicLane ? [lane, ...magic.filter(id => id !== lane)] : magic;
     const mrWeight = magicLane && champ === "Sett" ? 14 : magic.length >= 3 ? 10 : 4;
     add(["3111", "3102", "3156", "3065"], mrWeight,
       `Magic resist bantu kau tahan damage ${names(threats)}${magicLane ? " dari lane sampai teamfight" : " dalam teamfight"}.`);
-    if (allies.length && champ === "Sett")
-      add(["3065"], 8, `Spirit Visage kuatkan shield W kau dan heal atau shield yang ${names(allies)} boleh bagi.`);
   }
   if (divers.length)
     add(["3157", "3026", "3047", "3742"], 10, `Armor bantu bila ${names(divers)} masuk untuk cari kill.`);

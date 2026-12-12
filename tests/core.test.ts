@@ -152,7 +152,7 @@ test("matchup and priorities affect build and purchase order", () => {
 });
 test("Sett gets an explained build and rune page from both teams with zero preferences", () => {
   const foes = ["Mordekaiser", "Hecarim", "Leblanc", "Xayah", "Rakan"];
-  const allies = ["LeeSin", "Locke", "Zeri", "Yuumi"];
+  const allies = ["LeeSin", "Locke", "Zeri", "Soraka"];
   const recommend = (team: string[], enemies: string[]) => {
     const lane = enemies[0] ?? null;
     const items = build(d, "Sett", [], enemies, lane, team, "Top")!.slots;
@@ -164,7 +164,7 @@ test("Sett gets an explained build and rune page from both teams with zero prefe
   assert.deepEqual(draft.ids.slice(0, 3), ["6631", "3111", "3065"]);
   assert.match(draft.items[0].reasons.join(" "), /Zeri/);
   assert.match(draft.items[1].reasons.join(" "), /Mordekaiser dan LeBlanc/);
-  assert.match(draft.items[2].reasons.join(" "), /Yuumi/);
+  assert.match(draft.items[2].reasons.join(" "), /Soraka/);
   assert.equal(draft.runes.first[0].key, "Conqueror");
   assert.deepEqual(draft.runes.second.map(r => r.key), ["BonePlating", "Revitalize"]);
   const differentAllies = recommend(["Graves", "Locke", "Zeri", "Leona"], foes);
@@ -303,7 +303,7 @@ test("bot-lane partners influence the page separately from the other team slots"
   assert.equal(runePlan(d, "MissFortune", [], [], null, "ADC")!.tactics.length, 0);
 });
 test("Sett compares both purchases in the suggested slot as either side changes", () => {
-  const friends = ["LeeSin", "Locke", "Zeri", "Yuumi"];
+  const friends = ["LeeSin", "Locke", "Zeri", "Soraka"];
   const foes = ["Mordekaiser", "Hecarim", "Leblanc", "Xayah", "Rakan"];
   const compare = (allies: string[], enemies: string[], data = d) =>
     build(data, "Sett", [], enemies, enemies[0] ?? null, allies, "Top")!.settComparison;
@@ -312,7 +312,7 @@ test("Sett compares both purchases in the suggested slot as either side changes"
   assert.equal(supported.other.id, "3742");
   assert.equal(supported.priorHP, 1250);
   assert.equal(supported.fullHealthAD, 85);
-  assert.match(supported.why, /Yuumi/);
+  assert.match(supported.why, /Soraka/);
   assert.match(supported.why, /Hecarim/);
   assert.match(supported.switchWhen, /Dead Man's Plate/);
   const physical = compare(friends, ["Darius", "Hecarim", "Zed", "Xayah", "Rakan"])!;

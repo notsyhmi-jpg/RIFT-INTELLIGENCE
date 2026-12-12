@@ -5,7 +5,7 @@ import { VERIFIED } from "../data/types.ts";
 import type { Dataset, Priority, Role } from "../data/types.ts";
 import { count } from "./draft.ts";
 import { itemStats, componentValue, tyrannyAD } from "./math.ts";
-import { itemRules, supportFor } from "./composition.ts";
+import { itemRules, visagePlan } from "./composition.ts";
 import { poolPlan, type DuoLane } from "./poolPlan.ts";
 import { available, compatible, evaluate } from "./shop.ts";
 export { available, compatible, evaluate } from "./shop.ts";
@@ -35,7 +35,8 @@ export function build(
   const opponents = [lane, duo?.enemy].filter((x): x is string => !!x);
   const tactics = poolPlan(id, d.champions, opponents, friends, foes, duo?.ally);
   const fight = tactics.find(tactic => tactic.phase === "Teamfight");
-  const rules = itemRules(id, foes, lane, friends, d.champions, duo, tactics);
+  const visage = visagePlan(id, friends, foes, d.champions);
+  const rules = itemRules(id, foes, lane, friends, d.champions, duo, tactics, visage);
   const slots: { group: number; choice: Choice; alternatives: Choice[]; fit: Priority[]; reasons: string[] }[] =
       [],
     used: string[] = [];
@@ -62,7 +63,7 @@ export function build(
           c,
           fit: e.fit,
           reasons: tank?.why ? [...e.reasons, tank.why] : e.reasons,
-          value:
+          value: c.id === "3065" && !visage.recommended ? -Infinity :
             e.score + (tank?.score ?? 0) - (extra ? 8 : 0) +
             5 -
             rank * 2 +
@@ -71,14 +72,16 @@ export function build(
         };
       });
     choices.sort((a, b) => b.value - a.value);
-    if (!choices.length) continue;
-    const best = choices.find(x => x.c.id === purchases[group]) ?? choices[0];
+    const best = choices.find(x => x.c.id === purchases[group]) ??
+      choices.find(x => Number.isFinite(x.value));
+    if (!best) continue;
     const rest = choices.filter(x => x !== best);
     slots.push({
       group, choice: best.c,
       fit: best.fit,
       reasons: best.reasons,
-      alternatives: rest.map(({ c, reasons }) => (id !== "Sett" || !baseOptions.includes(c)) && reasons.length
+      alternatives: rest.map(({ c, reasons }) => c.id === "3065" ? { ...c, why: visage.why }
+        : (id !== "Sett" || !baseOptions.includes(c)) && reasons.length
         ? { ...c, why: [c.why, ...reasons].join(" ") }
         : c),
     });
@@ -97,7 +100,7 @@ export function build(
           : isMage
             ? "1056"
             : "1055";
-  const rushVisage = id === "Sett" && lane && has(lane, "magic") && count(foes, "magic") >= 2 && supportFor(friends).length > 0;
+  const rushVisage = id === "Sett" && lane && has(lane, "magic") && visage.rush;
   const laneBurst = [lane, duo?.enemy].filter((x): x is string => !!x && has(x, "burst"));
   const divers = foes.filter(x => has(x, "dive"));
   const hasCover = friends.some(x => has(x, "peel") || has(x, "front"));

@@ -74,6 +74,21 @@ for (const file of ["16.23.1/snapshot.json", "snapshot.json"]) {
       ["Karma", "Kindred", "Jinx", "Soraka"], "Top")!;
     assert.match(bruiser.slots.find(s => s.choice.id === "3065")!.reasons.join(" "), /Karma dan Soraka/);
   });
+  test(d.version + " Visage requires magic pressure and dependable sustain, with a manual override", () => {
+    const mixed = ["Mordekaiser", "Hecarim", "Leblanc", "Xayah", "Rakan"];
+    const plan = (ally: string, foes = mixed, id = "Sett", purchases = {}) =>
+      build(d, id, [], foes, foes[0], ["LeeSin", "Locke", "Zeri", ally], "Top", undefined, purchases)!.slots;
+    for (const ally of ["Lux", "Janna", "Yuumi", "Lulu", "Seraphine"]) {
+      const slots = plan(ally);
+      assert.ok(!slots.some(s => s.choice.id === "3065"), ally);
+      const slot = slots.find(s => s.alternatives.some(a => a.id === "3065"))!;
+      assert.match(slot.alternatives.find(a => a.id === "3065")!.why, /alternatif/);
+      assert.ok(plan(ally, mixed, "Sett", { [slot.group]: "3065" }).some(s => s.choice.id === "3065"));
+    }
+    assert.ok(!plan("Karma", ["Mordekaiser", "Vi", "Zed", "Jinx", "Leona"]).some(s => s.choice.id === "3065"));
+    assert.ok(plan("Soraka").some(s => s.choice.id === "3065"));
+    assert.ok(plan("Lux", mixed, "Aatrox").some(s => s.choice.id === "3065" && s.reasons.join(" ").includes("sustain sendiri")));
+  });
   test(d.version + " earlier manual choices reflow the route and block conflicting passives", () => {
     const path = (purchases: Record<number, string>) =>
       build(d, "Ezreal", [], [], null, [], "ADC", undefined, purchases)!.slots;

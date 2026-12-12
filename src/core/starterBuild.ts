@@ -5,7 +5,7 @@ import { has, hpScalingFront } from "../data/intelligence.ts";
 import type { Dataset, Priority, Role } from "../data/types.ts";
 import { available, compatible, evaluate } from "./shop.ts";
 import { planJob } from "./job.ts";
-import { itemRules, pickNames, supportFor } from "./composition.ts";
+import { itemRules, pickNames, visagePlan } from "./composition.ts";
 import type { DuoLane } from "./poolPlan.ts";
 import { itemStats } from "./math.ts";
 import { fighterDefense, tankOptions } from "./fighterDefense.ts";
@@ -40,10 +40,10 @@ export function starterBuild(d: Dataset, id: string, role: Role, friends: string
     ["Diana", "Gragas", "Gwen", "Lillia", "Mordekaiser", "Rumble", "Singed", "Sylas"].includes(id));
   const front = family === "fighter" || family === "tank";
   const name = (ids: string[]) => pickNames(ids, d.champions);
-  const rules = itemRules(id, foes, lane, friends, d.champions, duo);
+  const visage = visagePlan(id, friends, foes, d.champions);
+  const rules = itemRules(id, foes, lane, friends, d.champions, duo, undefined, visage);
   const favor = (ids: string[], weight: number, why: string) => rules.push({ ids, weight, why });
   const physical = foes.filter(x => has(x, "physical"));
-  const healer = supportFor(friends);
   const autoLane = job.autos.filter(x => x === lane || x === duo?.enemy);
   const hpTargets = foes.filter(x => hpScalingFront.has(x));
   const alliedMages = friends.filter(x => has(x, "magic") && !has(x, "front"));
@@ -73,8 +73,6 @@ export function starterBuild(d: Dataset, id: string, role: Role, friends: string
     "Kau seorang yang pegang depan. Beli masa untuk kawan susul sebelum tambah damage.");
   if (job.magic.length >= 2 && job.magic.length > physical.length)
     favor(["6664", "2504", "3111", "3065", "3091"], 10, `MR bantu kau bertahan lawan ${name(job.magic)}.`);
-  if (healer.length && job.magic.length) favor(["3065"], 10,
-    `Spirit Visage kuatkan heal atau shield yang kau terima daripada ${name(healer)}.`);
   if (job.autos.length >= 2) favor(["6662", "3742", "3075", "3110"], 9,
     `Armor bantu tahan auto daripada ${name(job.autos)}.`);
   if (job.front.length >= 2) favor(["6694", "3302", "2503", "4633"], 11,
@@ -159,13 +157,15 @@ export function starterBuild(d: Dataset, id: string, role: Role, friends: string
           reasons.push(`Kau dah ada ${ap} AP daripada stat item. Passive Deathcap tambah AP berdasarkan jumlah AP kau.`);
         }
       }
+      if (key === "3065" && !visage.recommended) value = -Infinity;
       return { choice, fit, reasons: [...new Set(reasons)], value };
     });
     choices.sort((a, b) => b.value - a.value);
-    const best = choices.find(c => c.choice.id === purchases[group]) ?? choices[0];
+    const best = choices.find(c => c.choice.id === purchases[group]) ??
+      choices.find(x => Number.isFinite(x.value));
     if (!best) return null;
     const alternatives = choices.filter(c => c !== best).map(c => ({
-      ...c.choice, why: [c.choice.why, c.reasons.at(-1)].filter(Boolean).join(" "),
+      ...c.choice, why: c.choice.id === "3065" ? visage.why : [c.choice.why, c.reasons.at(-1)].filter(Boolean).join(" "),
     }));
     items.push(best.choice.id);
     const reasons = best.reasons;
